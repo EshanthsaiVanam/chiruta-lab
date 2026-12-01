@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "exploration_spec.v1.json",
+  "title": "ExplorationSpec v1",
+  "description": "Serialization of exploration.yaml: a SIGNAL-ONLY subject — a symbol, a window, a data-preparation recipe and an event rule, with NO execution model. Minted as a new contract rather than as a relaxation of strategy_spec.v2. Two reasons, both about honesty and neither about cost: relaxing v2 would delete the contract's own refusal (the four execution knobs are explicit and required precisely so a spec omitting one is refused), and one document type doing two jobs produces the wrong refusal message — an exploration declaring 'contract: strategy_spec.v2' passes load_strategy's contract check and then fails inside build_config with 'execution block missing knob(s)', an engine complaint about a document that was never meant to reach an engine. A distinct contract const makes the refusal say what is true. Unlike strategy.yaml, a document of this type IS validated against this schema at load time, before anything is hashed (chiruta.analyses.make_exploration_context); strategy.yaml is not validated at runtime, and a new document must not be born with that gap.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "schema_version", "name", "version", "symbol", "dates", "params", "data", "signal_ref"],
+  "properties": {
+    "contract": { "const": "exploration_spec.v1" },
+    "schema_version": { "const": 1 },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+      "description": "Deliberately the same pattern as strategy_spec.v2.name, so an exploration name also satisfies run_result.v1.strategy — which is the field it is carried in, marked by run_result.v1.subject_kind = 'exploration'."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Bumped explicitly, as in strategy_spec.v2, so the hash moves deliberately. NOTE the asymmetry: there is no OOS lock here, so a bump does not justify a new look at anything — it only re-keys spec_hash so results of two iterations cannot silently join."
+    },
+    "symbol": { "type": "string", "minLength": 1 },
+    "dates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "string", "format": "date" },
+        "end": { "type": "string", "format": "date" }
+      },
+      "description": "[start, end) in ET days, the house convention (chiruta/engine/data.py). There is deliberately NO is_end: an exploration has no IS/OOS split, no lock and no one-shot shot to protect. THE UNGOVERNED WINDOW: nothing links this window to any strategy's OOS window, so exploring over history a later strategy will be judged on is undetected by anything in this product. The product counts OOS shots; it does not count explorations."
+    },
+    "params": {
+      "type": "object",
+      "description": "Passed verbatim to the event rule's events(frame, params). The rule's own vocabulary — never data-preparation knobs, which live in 'data'."
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["atr_period", "daily_adjustment"],
+      "properties": {
+        "atr_period": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Rolling TR window; warm-up is always min_periods=period. Declared and hashed: two explorations differing only in atr_period must not silently join."
+        },
+        "daily_adjustment": {
+          "enum": ["all", "raw"],
+          "description": "Which daily series prepare_data merges. No default is applied by any layer — an unstated value is a refusal, not a guess."
+        }
+      },
+      "description": "How the frame was built, and nothing else. In strategy_spec.v2 these two sit under 'execution' because they are execution assumptions asserted against the engine at runtime; here there is no engine and no assertion. They are therefore neither 'execution' (there is none) nor 'params' (the event rule's own vocabulary), so they get a third name. Both are inside spec_hash by construction (spec_hash excludes exactly 'notes'), so two explorations differing only in atr_period cannot silently join."
+    },
+    "signal_ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Repo-relative path to the exploration's signal.py, resolved against the repo root exactly as chiruta/engine/engine.py resolves a strategy's. The module must define events(frame, params) -> DataFrame, one row per event. NOT generate(): that name denotes the engine's per-day signature everywhere else in the repo, and one name over two shapes is a recurring source of error. What no schema here can check: that the module's rule is the one this exploration's name claims — the same limit a composition citation has, where existence gets a test and relevance is checked by nothing."
+    },
+    "notes": { "type": "string" }
+  }
+}

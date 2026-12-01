@@ -1,0 +1,35 @@
+# Opening-range breakout (ORB) on seeded synthetic minute bars.
+# A deliberately plain, previously rejected idea: the demo shows the workflow,
+# not an edge. Run examples/orb_demo/run_demo.py to execute it end to end.
+spec:
+  contract: strategy_spec.v2
+  schema_version: 2
+  name: orb_demo
+  version: 1
+  symbol: DEMO
+  dates:
+    start: "2022-01-03"
+    is_end: "2023-01-03"
+    end: "2023-07-03"
+  params:
+    or_candles: 5
+    # target_R unset -> exit at the end of the day
+  costs:
+    commission: { value: 0.0005, unit: per_share }
+    slippage: { value: 0.0, unit: per_share }
+  signal_ref: examples/orb_demo/signal.py
+  execution:
+    entry_type: next_bar_open
+    stop_fill: gap_aware
+    atr_period: 14
+    daily_adjustment: raw
+    slippage_note: "zero; next-bar-open execution assumed; no partial fills modeled"
+  notes: |
+    Demo strategy on synthetic data. Nothing here is a performance claim.
+engine:
+  setup_bars: 5             # == or_candles; entry at the open of bar 6
+  risk: 0.01
+  max_Lev: 4
+  AUM_0: 25000
+  one_trade_per_day: true
+  stop_tp_conflict: earliest_hit_wins

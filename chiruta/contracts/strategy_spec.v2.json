@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "strategy_spec.v2.json",
+  "title": "StrategySpec v2",
+  "description": "Serialization of strategy.yaml. v2 adds the required structured execution block; v1 remains served for the deprecation cycle. The optional parent_strategy / parent_signal_sha256 pair was added additively rather than minted as a v3: a v3 would force 'contract: strategy_spec.v3' into every existing strategy.yaml, moving every spec_hash and therefore every strategy_lock_hash — invalidating existing OOS locks and manifests. An additive amendment moves no existing hash because no existing document gains a field.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "schema_version", "name", "version", "symbol", "dates", "params", "costs", "signal_ref", "execution"],
+  "dependentRequired": {
+    "parent_strategy": ["parent_signal_sha256"],
+    "parent_signal_sha256": ["parent_strategy"]
+  },
+  "properties": {
+    "contract": { "const": "strategy_spec.v2" },
+    "schema_version": { "const": 2 },
+    "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Bumped explicitly to justify a new OOS look (auditable peek count)."
+    },
+    "symbol": { "type": "string", "minLength": 1 },
+    "dates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "is_end", "end"],
+      "properties": {
+        "start": { "type": "string", "format": "date" },
+        "is_end": {
+          "type": "string",
+          "format": "date",
+          "description": "Last in-sample date; condition/sensitivity stages hard-refuse dates past this."
+        },
+        "end": { "type": "string", "format": "date" }
+      }
+    },
+    "params": {
+      "type": "object",
+      "description": "Strategy-specific parameters passed verbatim to signal.generate()."
+    },
+    "costs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commission", "slippage"],
+      "properties": {
+        "commission": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value", "unit"],
+          "properties": {
+            "value": { "type": "number", "minimum": 0 },
+            "unit": { "enum": ["per_share", "per_trade", "bps"] }
+          }
+        },
+        "slippage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value", "unit"],
+          "properties": {
+            "value": { "type": "number", "minimum": 0 },
+            "unit": { "enum": ["per_share", "bps", "ticks"] }
+          }
+        }
+      },
+      "description": "Unit is explicit to prevent commission-model ambiguity."
+    },
+    "signal_ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Repo-relative path to the strategy's signal.py."
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_type", "stop_fill", "atr_period", "daily_adjustment"],
+      "properties": {
+        "entry_type": {
+          "enum": ["next_bar_open", "stop_trigger"],
+          "description": "next_bar_open = market entry at open of bar after setup window (e.g. an opening-range breakout); stop_trigger = first-touch fill exactly at threshold (e.g. a stop-entry breakout)."
+        },
+        "stop_fill": {
+          "enum": ["gap_aware", "exact"],
+          "description": "gap_aware = min/max(stop_price, bar open) models gap-through; exact = always fills at stop price."
+        },
+        "atr_period": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Rolling TR window; warm-up is always min_periods=period."
+        },
+        "daily_adjustment": {
+          "enum": ["all", "raw"],
+          "description": "Daily-bar price basis: 'all' = split- and dividend-adjusted, 'raw' = unadjusted (intraday bars are always raw). New strategies default 'all'. The default is applied by strategy scaffolding, never silently by the engine."
+        },
+        "slippage_note": {
+          "type": "string",
+          "description": "Free-text justification when slippage is 0."
+        }
+      },
+      "description": "Execution assumptions asserted against engine config at runtime. The engine refuses specs that omit a knob."
+    },
+    "parent_strategy": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Repo-relative DIRECTORY path of the strategy this one is a variant of (e.g. 'strategies/MY_STRATEGY') — never a name. No name-to-directory resolver exists in chiruta/engine/ or chiruta/analyses/; the only such mapping is the configurable --strategies-dir convention, so the same name resolves to different directories under different invocations. Recording identity rather than a token resolvable by convention avoids that hazard. Optional, but never without parent_signal_sha256 (see dependentRequired): a half-recorded parent asserts lineage while attesting nothing."
+    },
+    "parent_signal_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of the parent's signal.py bytes, CRLF-normalized to LF exactly as chiruta/engine/guards.py does. Checked at load time (chiruta.analyses._lineage.verify_parent) against the file the PARENT's OWN strategy.yaml points signal_ref at, so a parent that re-points signal_ref at a different file trips the check. RE-RECORDING THIS AFTER A STAGE HAS RUN IS A RE-RUN, NOT A METADATA TOUCH: this field is inside spec_hash and therefore inside strategy_lock_hash, and spec_hash is the join key for both report.discover_stages (silently skips) and find_results_csv (chiruta/analyses/_conditions.py, raises) — so every stage result the variant produced before the edit stops joining. If the variant is locked, the edit also moves the lock hash and the OOS gate refuses until 'version' is bumped and the strategy re-locked."
+    },
+    "notes": { "type": "string" }
+  }
+}

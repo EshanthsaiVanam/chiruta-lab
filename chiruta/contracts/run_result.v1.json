@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "run_result.v1.json",
+  "title": "RunResult v1",
+  "description": "The universal currency: every analysis emits it and every report renders it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract", "schema_version", "capability", "category", "strategy", "status",
+    "metrics", "verdicts", "artifacts",
+    "engine_sha", "spec_hash", "data_hash", "timestamps"
+  ],
+  "properties": {
+    "contract": { "const": "run_result.v1" },
+    "schema_version": { "const": 1 },
+    "capability": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+      "description": "Manifest capability id that produced this result (e.g. 'conditions.vix')."
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Capability family for grouping/rendering (e.g. 'backtest', 'condition', 'robustness', 'simulation', 'report')."
+    },
+    "strategy": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+    "subject_kind": {
+      "enum": ["strategy", "exploration"],
+      "description": "What the `strategy` field names. ABSENT MEANS strategy — every result written before this field existed, and every strategy result after. An exploration is a signal-only spec (exploration_spec.v1) with no execution model: no manifest, no lock, no OOS, and no engine ran. Added additively rather than by minting exploration_result.v1, because all four provenance fields are honest for an exploration — engine_sha (the frozen engine code really ran under the pin), data_hash (the same cache sweep), spec_hash (a real document the researcher's decision created), and strategy (a real name). Review records are refused run_result.v1 on the premise that a non-strategy subject cannot honestly fill those fields; that premise is true of a candidate .py file and false here, which is why this is an enum value and not a second universal currency."
+    },
+    "status": { "enum": ["pass", "fail", "declined", "error"] },
+    "phase": {
+      "enum": ["draft", "final"],
+      "description": "'draft' = before review fixes, 'final' = after."
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": { "type": ["number", "string", "boolean", "null"] },
+      "description": "Flat metric name -> scalar value."
+    },
+    "verdicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["item", "verdict", "source"],
+        "properties": {
+          "item": { "type": "string", "minLength": 1, "description": "Rubric item id (e.g. 'PL05')." },
+          "verdict": { "enum": ["pass", "fail", "warn", "na"] },
+          "source": { "enum": ["auto", "agent"] },
+          "detail": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "uri"],
+        "properties": {
+          "type": { "enum": ["plot", "table", "csv", "parquet", "report", "json", "log", "other"] },
+          "uri": { "type": "string", "minLength": 1 },
+          "label": { "type": "string" }
+        }
+      }
+    },
+    "engine_sha": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "spec_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "data_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "timestamps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["started_at", "finished_at"],
+      "properties": {
+        "started_at": { "type": "string", "format": "date-time" },
+        "finished_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "decline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason"],
+      "properties": {
+        "reason": { "type": "string", "minLength": 1 },
+        "requested_capability": { "type": "string" }
+      },
+      "description": "Present iff status == 'declined'; feeds the feature-request log."
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["message"],
+      "properties": {
+        "message": { "type": "string", "minLength": 1 },
+        "type": { "type": "string" }
+      },
+      "description": "Present iff status == 'error'."
+    }
+  }
+}

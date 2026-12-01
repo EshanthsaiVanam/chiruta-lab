@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "diff_review.v1 reviewer output",
+  "description": "The shape of a diff reviewer's final message. It carries no severity, no priority and no merge recommendation: the reviewer flags and never blesses, so those fields do not exist here rather than being ignored downstream. `evidence_span` is verified against the bytes the bundle actually sent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["findings", "nothing_found"],
+  "properties": {
+    "nothing_found": {
+      "type": "boolean",
+      "description": "True when the review reports no findings. Stated explicitly so that an empty list cannot be told apart from a list nobody filled in."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "line", "evidence_span", "what_is_wrong",
+                     "rule_quoted", "failing_case", "correction"],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Path as it appears in DIFF.patch or under files/."
+          },
+          "line": {
+            "type": "integer",
+            "description": "Line in the file as it reads after the change."
+          },
+          "evidence_span": {
+            "type": "string",
+            "description": "Text copied EXACTLY from DIFF.patch or from a file under files/, long enough to locate the problem. It is checked against the bytes sent; a span that appears nowhere in the bundle refuses the whole record."
+          },
+          "what_is_wrong": {
+            "type": "string",
+            "description": "What is wrong, in your own words."
+          },
+          "rule_quoted": {
+            "type": "string",
+            "description": "The rule, contract or spec clause violated, quoted. Use the empty string if you cite none — do not invent one to fill the field."
+          },
+          "failing_case": {
+            "type": "string",
+            "description": "A concrete case that goes wrong: the input or state, and the wrong result it produces."
+          },
+          "correction": {
+            "type": "string",
+            "description": "The correction."
+          }
+        }
+      }
+    }
+  }
+}

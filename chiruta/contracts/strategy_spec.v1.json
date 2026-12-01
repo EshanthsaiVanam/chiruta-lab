@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "strategy_spec.v1.json",
+  "title": "StrategySpec v1",
+  "description": "Serialization of strategy.yaml: symbol, dates, IS/OOS split, params, costs, signal reference.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "schema_version", "name", "version", "symbol", "dates", "params", "costs", "signal_ref"],
+  "properties": {
+    "contract": { "const": "strategy_spec.v1" },
+    "schema_version": { "const": 1 },
+    "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Bumped explicitly to justify a new OOS look (auditable peek count)."
+    },
+    "symbol": { "type": "string", "minLength": 1 },
+    "dates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "is_end", "end"],
+      "properties": {
+        "start": { "type": "string", "format": "date" },
+        "is_end": {
+          "type": "string",
+          "format": "date",
+          "description": "Last in-sample date; condition/sensitivity stages hard-refuse dates past this."
+        },
+        "end": { "type": "string", "format": "date" }
+      }
+    },
+    "params": {
+      "type": "object",
+      "description": "Strategy-specific parameters passed verbatim to signal.generate()."
+    },
+    "costs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commission", "slippage"],
+      "properties": {
+        "commission": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value", "unit"],
+          "properties": {
+            "value": { "type": "number", "minimum": 0 },
+            "unit": { "enum": ["per_share", "per_trade", "bps"] }
+          }
+        },
+        "slippage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value", "unit"],
+          "properties": {
+            "value": { "type": "number", "minimum": 0 },
+            "unit": { "enum": ["per_share", "bps", "ticks"] }
+          }
+        }
+      },
+      "description": "Unit is explicit to prevent commission-model ambiguity."
+    },
+    "signal_ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Repo-relative path to the strategy's signal.py."
+    },
+    "execution": {
+      "type": "object",
+      "description": "Declared execution assumptions, asserted against engine config at runtime."
+    },
+    "notes": { "type": "string" }
+  }
+}

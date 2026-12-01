@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chiruta"
+version = "0.1.0"
+description = "A Claude Code research workflow and verification toolkit for systematic trading ideas: frozen backtest engine, bias battery, planted-fault guards, decay and kill-band statistics. Not a strategy."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+  "pandas==2.2.3", "numpy==2.1.3", "scipy==1.15.3", "matplotlib==3.10.0",
+  "pyyaml==6.0.2", "jsonschema==4.23.0", "pyarrow==23.0.0", "requests==2.32.3",
+  "pytz==2024.1", "python-dotenv==1.2.1", "numba==0.62.1", "joblib==1.6.0",
+  "tabulate==0.10.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==8.3.4", "statsmodels==0.15.0"]
+
+[tool.setuptools.packages.find]
+include = ["chiruta*"]
+
+[tool.setuptools.package-data]
+"chiruta" = ["engine/ENGINE_SHA256", "contracts/*.json", "params/**/*", "propfirm/*.md"]

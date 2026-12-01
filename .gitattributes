@@ -1,0 +1,11 @@
+# LF in the working tree so the engine hash (which normalizes CRLF) and git's
+# line-ending conversion can never disagree.
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.txt text eol=lf
+*.csv text eol=lf
+ENGINE_SHA256 text eol=lf

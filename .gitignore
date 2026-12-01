@@ -1,0 +1,20 @@
+# environments and tooling
+/.venv*/
+__pycache__/
+*.pyc
+.pytest_cache/
+/.work/
+/.tools/
+*.egg-info/
+/build/
+/dist/
+
+# secrets
+.env
+
+# your research and your data never belong in this repo
+/research/
+/data/
+/results/
+examples/orb_demo/workspace/
+/tmp/
