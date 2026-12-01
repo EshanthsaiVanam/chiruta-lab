@@ -4,6 +4,8 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](pyproject.toml)
 
+![chiruta demo: the gates pass, a planted lookahead cheat is caught, the holdout is looked at once, and a second look is refused](docs/demo.gif)
+
 **Chiruta is a Claude Code workflow plus the infrastructure that enforces an
 honest quant research process.** You bring an idea and your own data; a
 research assistant (`/ChirutaVS`) interviews you until every rule is exact,
