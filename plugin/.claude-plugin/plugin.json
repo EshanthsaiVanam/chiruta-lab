@@ -1,0 +1,14 @@
+{
+  "name": "chiruta",
+  "displayName": "Chiruta",
+  "version": "0.1.1",
+  "description": "An honest quant research workflow: /chiruta:ChirutaVS interviews you until every trading rule is exact, writes a plan card before every run, waits for go, and reports every number with its sample size. Uses the chiruta-lab Python package (pip install chiruta-lab).",
+  "author": {
+    "name": "Eshanthsai Vanam",
+    "url": "https://github.com/EshanthsaiVanam"
+  },
+  "homepage": "https://github.com/EshanthsaiVanam/chiruta-lab",
+  "repository": "https://github.com/EshanthsaiVanam/chiruta-lab",
+  "license": "MIT",
+  "keywords": ["quant", "backtesting", "research", "trading", "statistics", "overfitting"]
+}
