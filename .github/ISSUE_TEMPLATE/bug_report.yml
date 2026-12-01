@@ -1,0 +1,50 @@
+name: Bug report
+description: Something in Chiruta does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do not paste API keys, account details or
+        licensed market data. A synthetic reproduction (`chiruta example-csv`,
+        `--provider synthetic`) is ideal.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands, ideally on synthetic data.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output or traceback
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Chiruta version
+      description: "`python -c \"import chiruta; print(chiruta.__version__)\"`"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS and Python version
+      placeholder: "Windows 11, Python 3.12"
+    validations:
+      required: true
+  - type: checkboxes
+    id: gate
+    attributes:
+      label: Checks
+      options:
+        - label: "`python scripts/gate.py` (or `chiruta demo`) passes on my machine without my change"

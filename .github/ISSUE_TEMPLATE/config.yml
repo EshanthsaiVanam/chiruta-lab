@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas (Discussions)
+    url: https://github.com/EshanthsaiVanam/chiruta-lab/discussions
+    about: Ask how to use Chiruta or share a research workflow idea.
+  - name: Security issue
+    url: https://github.com/EshanthsaiVanam/chiruta-lab/security/advisories/new
+    about: Report a vulnerability privately (see SECURITY.md).

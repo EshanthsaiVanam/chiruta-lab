@@ -51,7 +51,34 @@ blocks each one with a mechanism, not a guideline:
 
 ## Quickstart
 
-Requires Python 3.11–3.13 and git.
+Requires Python 3.11–3.13.
+
+### Option A: install from PyPI (fastest)
+
+**macOS / Linux**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install chiruta-lab
+chiruta demo
+```
+
+**Windows (PowerShell)**
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install chiruta-lab
+chiruta demo
+```
+
+`chiruta` is the same CLI as `python lab.py` in a clone:
+`chiruta new my_idea --from orb_demo`, `chiruta run …`, `chiruta holdout …`,
+`chiruta example-csv`. For exact, reproducible dependency versions, use the
+clone path below with `requirements.txt`.
+
+### Option B: clone the repository (tests, docs, Claude Code command)
+
+Requires git as well.
 
 **macOS / Linux**
 ```bash
@@ -133,6 +160,13 @@ rule, not from whichever number looks best.
 1. Open the cloned folder in Claude Code (terminal `claude`, or the VS Code /
    JetBrains extension). `CLAUDE.md` and `.claude/commands/ChirutaVS.md` are
    picked up automatically.
+
+   **Or install the plugin** in any project where `chiruta-lab` is installed:
+   ```
+   claude plugin marketplace add EshanthsaiVanam/chiruta-lab
+   claude plugin install chiruta@chiruta-lab
+   ```
+   The command is then `/chiruta:ChirutaVS` (see [plugin/README.md](plugin/README.md)).
 2. Type `/ChirutaVS` followed by your idea in plain English, for example:
    `/ChirutaVS does an opening-range breakout still pay after realistic costs on my data?`
 3. A session then goes like this:
@@ -433,16 +467,18 @@ chiruta-lab/
 │   ├── propfirm/      prop-firm simulator + sourced rules
 │   ├── costs/         cost model
 │   ├── data/          data adapters
-│   ├── lab/           lab.py implementation
+│   ├── lab/           the CLI (lab.py / chiruta)
+│   ├── examples/      built-in orb_demo template + demo runner, example CSV writer
+│   ├── templates/     files copied into every new idea
 │   ├── contracts/     JSON schemas
 │   └── params/        parameter and reference documents
-├── docs/              PROTOCOL, BIAS_CHECKLIST, STANDING_RULES, TOOLKIT, METHODOLOGY, CHECK_IDS, prompts/
-├── chiruta/templates/project/ files copied into every new idea
-├── examples/          orb_demo (end-to-end demo), make_example_csv.py
+├── docs/              PROTOCOL, BIAS_CHECKLIST, STANDING_RULES, TOOLKIT, METHODOLOGY, CHECK_IDS, prompts/, launch/
+├── examples/          clone entry points: orb_demo/run_demo.py, make_example_csv.py
+├── plugin/            Claude Code plugin (/chiruta:ChirutaVS); .claude-plugin/marketplace.json at the root
 ├── tests/             1,100+ tests on synthetic data
-├── scripts/gate.py    engine pin + test gate
-├── lab.py             research CLI entry point
-├── .claude/commands/  /ChirutaVS
+├── scripts/           gate.py (engine pin + tests), demo GIF and social preview renderers
+├── lab.py             research CLI entry point in a clone (same as `chiruta`)
+├── .claude/commands/  /ChirutaVS for a clone
 └── research/          YOUR ideas and results (created on first use, gitignored)
 ```
 

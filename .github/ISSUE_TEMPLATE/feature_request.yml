@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest a check, capability or workflow improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Which way of fooling yourself (or which friction) does it address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: For statistics, cite the method (paper or textbook).
+    validations:
+      required: true
+  - type: textarea
+    id: failcase
+    attributes:
+      label: How would we know it works?
+      description: Every check ships with a planted case that makes it fail. What is it for this one?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
