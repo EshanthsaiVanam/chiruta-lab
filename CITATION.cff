@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use Chiruta in your research, please cite it as below."
+type: software
+title: "Chiruta: an honest quant research workflow for Claude Code"
+abstract: >-
+  A Claude Code research workflow plus verification infrastructure for
+  systematic trading ideas: pre-registration, a hash-pinned backtest engine,
+  a bias battery, planted-fault guards, luck corrections (deflated Sharpe,
+  effective number of trials) and decay monitors. Not a strategy; no
+  performance claims.
+authors:
+  - family-names: Vanam
+    given-names: Eshanthsai
+version: 0.1.1
+date-released: "2026-12-01"
+license: MIT
+repository-code: "https://github.com/EshanthsaiVanam/chiruta-lab"
+url: "https://github.com/EshanthsaiVanam/chiruta-lab"
+keywords:
+  - quantitative finance
+  - backtesting
+  - research methodology
+  - overfitting
+  - deflated Sharpe ratio
+  - Claude Code

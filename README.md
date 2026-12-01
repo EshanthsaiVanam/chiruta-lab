@@ -26,7 +26,7 @@ with an edge, and makes no performance claims.**
 - [Prop-firm module](#prop-firm-module)
 - [Project layout](#project-layout)
 - [FAQ and troubleshooting](#faq-and-troubleshooting)
-- [Contributing](#contributing) · [License](#license) · [Disclaimer](#disclaimer)
+- [Citing](#citing) · [Contributing](#contributing) · [License](#license) · [Disclaimer](#disclaimer)
 
 ---
 
@@ -165,7 +165,7 @@ the repository root with the virtual environment active.
 python examples/make_example_csv.py
 
 # 2. a new idea, starting from the opening-range template
-python lab.py new orb_study --from examples/orb_demo
+python lab.py new orb_study --from orb_demo
 python lab.py data
 
 # 3. (interview) fill in research/projects/orb_study/brief.md:
@@ -260,7 +260,7 @@ use it for daily studies and cross-checks.
 |---|---|---|---|
 | 1 | **Idea** | the economic story: why it should pay, who is on the other side | `/ChirutaVS` interview, `brief.md` |
 | 2 | **Venue fit** | can it be traded where you trade, at your costs and hours? | `lab.py data`, `chiruta.costs`, `chiruta.propfirm` |
-| 3 | **Brief** | every rule pinned to exact wording; kill/keep criteria written first | `templates/project/brief.md`, PROTOCOL §1a |
+| 3 | **Brief** | every rule pinned to exact wording; kill/keep criteria written first | `chiruta/templates/project/brief.md`, PROTOCOL §1a |
 | 4 | **Pre-register + hash** | brief, spec and signal frozen before any result | `chiruta.guards.export.freeze_export`, engine pin `chiruta/engine/ENGINE_SHA256` |
 | 5 | **Reproduction gate** | the same spec on the same data gives the same numbers, to the cent | two `lab.py run` folders compared; `pd.read_csv(..., float_precision="round_trip")` |
 | 6 | **Planted faults** | the checks can fail: planted edge found, cheat caught, placebo quiet | `chiruta.guards.planted`, `chiruta/guards/planted_signals/`, `lookahead` |
@@ -435,7 +435,7 @@ chiruta-lab/
 │   ├── contracts/     JSON schemas
 │   └── params/        parameter and reference documents
 ├── docs/              PROTOCOL, BIAS_CHECKLIST, STANDING_RULES, TOOLKIT, METHODOLOGY, CHECK_IDS, prompts/
-├── templates/project/ files copied into every new idea
+├── chiruta/templates/project/ files copied into every new idea
 ├── examples/          orb_demo (end-to-end demo), make_example_csv.py
 ├── tests/             1,100+ tests on synthetic data
 ├── scripts/gate.py    engine pin + test gate
@@ -478,6 +478,22 @@ dashes; run `chcp 65001` or set `PYTHONIOENCODING=utf-8`.
 showed, not what to trade. See the disclaimer.
 
 ---
+
+## Citing
+
+If Chiruta helps your research, please cite it. GitHub's "Cite this
+repository" button reads [CITATION.cff](CITATION.cff); in BibTeX:
+
+```bibtex
+@software{vanam_chiruta,
+  author  = {Vanam, Eshanthsai},
+  title   = {Chiruta: an honest quant research workflow for Claude Code},
+  year    = {2026},
+  version = {0.1.1},
+  url     = {https://github.com/EshanthsaiVanam/chiruta-lab},
+  license = {MIT}
+}
+```
 
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md). In short: `python scripts/gate.py` must
