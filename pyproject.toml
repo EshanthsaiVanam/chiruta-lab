@@ -1,26 +1,74 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "chiruta"
-version = "0.1.0"
-description = "A Claude Code research workflow and verification toolkit for systematic trading ideas: frozen backtest engine, bias battery, planted-fault guards, decay and kill-band statistics. Not a strategy."
+name = "chiruta-lab"
+version = "0.1.1"
+description = "An honest quant research workflow for Claude Code: pre-registration, a hash-pinned backtest engine, a bias battery, planted-fault guards, luck and decay checks. Not a strategy."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
+authors = [{ name = "Eshanthsai Vanam" }]
+keywords = [
+  "quant", "backtesting", "algorithmic-trading", "research", "claude-code",
+  "overfitting", "deflated-sharpe", "lookahead-bias", "prop-trading", "statistics",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Financial and Insurance Industry",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Office/Business :: Financial :: Investment",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+]
+# Compatible ranges for installation alongside other packages. For exact,
+# reproducible runs use `pip install -r requirements.txt` (pinned versions).
 dependencies = [
-  "pandas==2.2.3", "numpy==2.1.3", "scipy==1.15.3", "matplotlib==3.10.0",
-  "pyyaml==6.0.2", "jsonschema==4.23.0", "pyarrow==23.0.0", "requests==2.32.3",
-  "pytz==2024.1", "python-dotenv==1.2.1", "numba==0.62.1", "joblib==1.6.0",
-  "tabulate==0.10.0",
+  "pandas>=2.2,<3",
+  "numpy>=2.1,<3",
+  "scipy>=1.13,<2",
+  "matplotlib>=3.9,<4",
+  "pyyaml>=6.0",
+  "jsonschema>=4.20,<5",
+  "pyarrow>=15",
+  "requests>=2.31,<3",
+  "pytz>=2024.1",
+  "python-dotenv>=1.0",
+  "numba>=0.60",
+  "joblib>=1.3",
+  "tabulate>=0.9",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest==8.3.4", "statsmodels==0.15.0"]
+dev = ["pytest>=8", "statsmodels>=0.14"]
+
+[project.scripts]
+chiruta = "chiruta.lab.cli:console"
+
+[project.urls]
+Homepage = "https://github.com/EshanthsaiVanam/chiruta-lab"
+Repository = "https://github.com/EshanthsaiVanam/chiruta-lab"
+Issues = "https://github.com/EshanthsaiVanam/chiruta-lab/issues"
+Documentation = "https://github.com/EshanthsaiVanam/chiruta-lab/tree/main/docs"
+Changelog = "https://github.com/EshanthsaiVanam/chiruta-lab/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 include = ["chiruta*"]
 
 [tool.setuptools.package-data]
-"chiruta" = ["engine/ENGINE_SHA256", "contracts/*.json", "params/**/*", "propfirm/*.md"]
+"chiruta" = [
+  "engine/ENGINE_SHA256",
+  "contracts/*.json",
+  "params/**/*",
+  "propfirm/*.md",
+  "templates/**/*",
+  "examples/**/*.yaml",
+]

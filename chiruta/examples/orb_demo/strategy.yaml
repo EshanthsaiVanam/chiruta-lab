@@ -1,6 +1,6 @@
 # Opening-range breakout (ORB) on seeded synthetic minute bars.
 # A deliberately plain, previously rejected idea: the demo shows the workflow,
-# not an edge. Run examples/orb_demo/run_demo.py to execute it end to end.
+# not an edge. Run `chiruta demo` (or examples/orb_demo/run_demo.py) end to end.
 spec:
   contract: strategy_spec.v2
   schema_version: 2
@@ -17,7 +17,7 @@ spec:
   costs:
     commission: { value: 0.0005, unit: per_share }
     slippage: { value: 0.0, unit: per_share }
-  signal_ref: examples/orb_demo/signal.py
+  signal_ref: chiruta/examples/orb_demo/signal.py
   execution:
     entry_type: next_bar_open
     stop_fill: gap_aware

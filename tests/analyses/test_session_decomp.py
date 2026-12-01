@@ -42,7 +42,7 @@ STRATEGY_DOC = {
             "commission": {"value": 0.0005, "unit": "per_share"},
             "slippage": {"value": 0.0, "unit": "per_share"},
         },
-        "signal_ref": "examples/orb_demo/signal.py",
+        "signal_ref": "chiruta/examples/orb_demo/signal.py",
         "execution": {
             "entry_type": "next_bar_open",
             "stop_fill": "gap_aware",
@@ -279,7 +279,7 @@ def test_note_renders_the_undefined_variance_share_as_n_a(tmp_path):
                 "params": {"or_candles": 5},
                 "costs": {"commission": {"value": 0.0005, "unit": "per_share"},
                          "slippage": {"value": 0.0, "unit": "per_share"}},
-                "signal_ref": "examples/orb_demo/signal.py",
+                "signal_ref": "chiruta/examples/orb_demo/signal.py",
                 "execution": {"entry_type": "next_bar_open",
                              "stop_fill": "gap_aware", "atr_period": 14,
                              "daily_adjustment": "raw"}},

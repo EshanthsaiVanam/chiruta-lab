@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.1.1 — PyPI package
+
+- Installable from PyPI as `chiruta-lab`, with a `chiruta` command (same as
+  `python lab.py`): `chiruta demo`, `chiruta example-csv`,
+  `chiruta new <idea> --from orb_demo`.
+- The project templates and the ORB demo now ship inside the package
+  (`chiruta/templates/project`, `chiruta/examples/orb_demo`); the clone paths
+  `examples/orb_demo/run_demo.py` and `examples/make_example_csv.py` still work.
+- Release workflow publishes to PyPI through trusted publishing on a GitHub
+  release. Package dependencies use compatible ranges; `requirements.txt`
+  keeps exact pins for reproducible runs.
+
 ## v0.1.0 — first public release
 
 - `/ChirutaVS` Claude Code command and `lab.py` research CLI: interview,

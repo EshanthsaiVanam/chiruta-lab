@@ -18,3 +18,8 @@ __pycache__/
 /results/
 examples/orb_demo/workspace/
 /tmp/
+
+# overnight logs and the morning brief stay local
+/.overnight/
+/MORNING.md
+/dist/

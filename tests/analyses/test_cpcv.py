@@ -255,7 +255,7 @@ def _ctx(tmp_path, is_end="2026-12-31"):
                     "costs": {"commission": {"value": 0.0005,
                                              "unit": "per_share"},
                               "slippage": {"value": 0.0, "unit": "per_share"}},
-                    "signal_ref": "examples/orb_demo/signal.py",
+                    "signal_ref": "chiruta/examples/orb_demo/signal.py",
                     "execution": {"entry_type": "next_bar_open",
                                   "stop_fill": "gap_aware", "atr_period": 14,
                                   "daily_adjustment": "raw"}},

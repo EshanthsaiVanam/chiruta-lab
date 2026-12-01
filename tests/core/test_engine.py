@@ -37,7 +37,7 @@ STRATEGY_DOC = {
             "commission": {"value": 0.0005, "unit": "per_share"},
             "slippage": {"value": 0.0, "unit": "per_share"},
         },
-        "signal_ref": "examples/orb_demo/signal.py",
+        "signal_ref": "chiruta/examples/orb_demo/signal.py",
         "execution": {
             "entry_type": "next_bar_open",
             "stop_fill": "gap_aware",
@@ -154,7 +154,7 @@ def test_csv_columns_match_v1_reference(orb2):
 
 def test_example_strategy_package_loads():
     spec, config, params, generate = load_strategy(
-        REPO_ROOT / "examples" / "orb_demo", root=REPO_ROOT)
+        REPO_ROOT / "chiruta" / "examples" / "orb_demo", root=REPO_ROOT)
     assert spec["name"] == "orb_demo"
     assert callable(generate)
     assert config.entry_type == "next_bar_open"

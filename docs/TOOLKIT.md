@@ -26,7 +26,7 @@ Notes that matter:
 
 | Start from | What it is | Command |
 |---|---|---|
-| `examples/orb_demo` | opening-range breakout, next-bar-open entry (a rejected idea, kept as a template) | `python lab.py new <n> --from examples/orb_demo` |
+| `orb_demo` (built in: `chiruta/examples/orb_demo`) | opening-range breakout, next-bar-open entry (a rejected idea, kept as a template) | `python lab.py new <n> --from orb_demo` |
 | `chiruta/guards/planted_signals/` | a coin-flip placebo and a planted lookahead cheat | copy into a variant to test your pipeline |
 
 `lab.py new --from` copies `strategy.yaml` and `signal.py` into
@@ -82,7 +82,7 @@ window. These need a scratch simulator **reconciled against the engine**
 ```
 python lab.py data                                    # what data exists
 python lab.py caps                                    # every runnable capability
-python lab.py new <idea> [--from examples/orb_demo]   # start an idea (variant "base")
+python lab.py new <idea> [--from orb_demo]   # start an idea (variant "base")
 python lab.py variant <idea> <new> --from <v> --note "<exact change>"   # a new try
 python lab.py run <idea> backtest --variant <v> --label "<plan card title>"
 python lab.py holdout <idea> --variant <v>            # the one look at held-back data

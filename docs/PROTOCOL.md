@@ -39,7 +39,7 @@ You make the calls.
 Open with one line saying what the idea is understood to be. Then interview
 you to fill in `brief.md` (create the idea first with
 `python lab.py new <short_name>`, or `--from <folder>` to start from an
-existing strategy such as `examples/orb_demo`). Cover:
+existing strategy such as the built-in `orb_demo`). Cover:
 
 1. **The idea and the story.** Why should this make money? Who is on the
    other side of the trade?

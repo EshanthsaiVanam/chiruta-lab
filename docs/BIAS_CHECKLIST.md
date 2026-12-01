@@ -9,7 +9,7 @@ n/a), and the file or number that is the evidence.
 | # | Check | How we check it |
 |---|---|---|
 | L1 | The signal returns the shape the engine expects for its entry type | the engine refuses otherwise; note it if it refused |
-| L2 | Every input is labelled "known the day before" or "known today, before the entry bar", with the reason | written in `signal.py`'s docstring, like `examples/orb_demo/signal.py` |
+| L2 | Every input is labelled "known the day before" or "known today, before the entry bar", with the reason | written in `signal.py`'s docstring, like `chiruta/examples/orb_demo/signal.py` |
 | L3 | **The lookahead audit passes on real parameters** | `lab.py run <idea> lookahead --variant <v>`: it scrambles and cuts the future bars and checks the signal doesn't change |
 | L4 | The signal has no memory between calls (no caching, no globals) | read the code; the audit cannot catch a memoizing signal |
 | L5 | Feature hooks only use earlier rows | compute on a truncated history and compare the overlapping rows (`chiruta.guards.planted.truncation_check`); they must be identical |

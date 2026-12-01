@@ -23,12 +23,15 @@ Layout of one idea (research/projects/<idea>/):
   scratch/                       custom (drift) code and its outputs
 
 Usage (from your workspace root; CHIRUTA_ROOT overrides it):
-  python lab.py new <idea> [--from examples/orb_demo] [--variant base]
+  python lab.py new <idea> [--from orb_demo | <folder>] [--variant base]
   python lab.py variant <idea> <new_variant> [--from <variant>] --note "<what changes>"
   python lab.py run <idea> <capability> [...] [--variant v] [--label "<words>"]
   python lab.py holdout <idea> [--variant v] [--again "<reason>"]
   python lab.py script <idea> scratch/<file>.py [--label "<words>"] [data flags]
   python lab.py index | caps | data
+  python lab.py demo [--workspace DIR] | example-csv [--out FILE]
+
+Installed from PyPI, `chiruta <command>` is the same as `python lab.py <command>`.
 
 Data flags for run / holdout / script:
   --provider alpaca              Alpaca market data (keys in .env)
@@ -52,11 +55,12 @@ import yaml
 
 from chiruta.lab import _index
 
-PACKAGE_ROOT = Path(__file__).resolve().parents[2]
+PACKAGE_DIR = Path(__file__).resolve().parents[1]          # .../chiruta
+BUILTIN_TEMPLATES = PACKAGE_DIR / "examples"
 REPO_ROOT = Path(os.environ.get("CHIRUTA_ROOT") or os.getcwd()).resolve()
 RESEARCH = REPO_ROOT / "research"
 PROJECTS = RESEARCH / "projects"
-TEMPLATE = PACKAGE_ROOT / "templates" / "project"
+TEMPLATE = PACKAGE_DIR / "templates" / "project"
 
 REFUSED_CAPS = {
     "oos": "the one-shot OOS gate belongs to locked strategies. "
@@ -488,12 +492,26 @@ def cmd_script(args) -> int:
 
 # -- other commands ------------------------------------------------------------
 
+def _resolve_source(source: str) -> Path:
+    """A folder path (relative to the workspace root, or absolute), or the
+    name of a built-in template under chiruta/examples (e.g. `orb_demo`)."""
+    cand = (REPO_ROOT / source).resolve()
+    if cand.is_dir():
+        return cand
+    builtin = BUILTIN_TEMPLATES / source
+    if _SAFE_NAME.match(source) and (builtin / "strategy.yaml").is_file():
+        return builtin.resolve()
+    if source.replace("\\", "/").rstrip("/") == "examples/orb_demo":
+        return (BUILTIN_TEMPLATES / "orb_demo").resolve()
+    return cand
+
+
 def cmd_new(args) -> int:
     project = PROJECTS / _safe(args.idea, "idea")
     if project.exists():
         raise FileExistsError(f"{project} already exists -- pick another name")
     variant = _safe(args.variant, "variant")
-    src = (REPO_ROOT / args.source).resolve() if args.source else None
+    src = _resolve_source(args.source) if args.source else None
     if src is not None and not (src / "strategy.yaml").is_file():
         raise FileNotFoundError(f"{args.source} has no strategy.yaml")
     shutil.copytree(TEMPLATE, project)
@@ -535,6 +553,17 @@ def cmd_index(_args) -> int:
         _index.refresh(project)
     print(f"rebuilt {RESEARCH.relative_to(REPO_ROOT) / 'INDEX.md'} and every idea's INDEX.md")
     return 0
+
+
+def cmd_demo(args) -> int:
+    from chiruta.examples.orb_demo.run_demo import main as demo_main
+    return demo_main(["--workspace", args.workspace] if args.workspace else [])
+
+
+def cmd_example_csv(args) -> int:
+    from chiruta.examples.make_example_csv import main as csv_main
+    return csv_main(["--symbol", args.symbol, "--start", args.start, "--end", args.end,
+                     "--seed", str(args.seed), "--out", args.out])
 
 
 def cmd_caps(_args) -> int:
@@ -610,10 +639,28 @@ def main(argv: list[str] | None = None) -> int:
     _data_flags(p)
     for name in ("index", "caps", "data"):
         sub.add_parser(name)
+    p = sub.add_parser("demo", help="run the end-to-end demo on synthetic data")
+    p.add_argument("--workspace", help="folder to run it in (default ./chiruta_demo_workspace)")
+    p = sub.add_parser("example-csv", help="write an example CSV in the adapter format")
+    p.add_argument("--symbol", default="DEMO")
+    p.add_argument("--start", default="2021-11-01")
+    p.add_argument("--end", default="2023-07-04")
+    p.add_argument("--seed", type=int, default=7)
+    p.add_argument("--out", default="data/DEMO_1min.csv")
     args = ap.parse_args(argv)
     return {"new": cmd_new, "variant": cmd_variant, "run": cmd_run,
             "holdout": cmd_holdout, "script": cmd_script, "index": cmd_index,
-            "caps": cmd_caps, "data": cmd_data}[args.cmd](args)
+            "caps": cmd_caps, "data": cmd_data, "demo": cmd_demo,
+            "example-csv": cmd_example_csv}[args.cmd](args)
+
+
+def console() -> int:
+    """Entry point of the `chiruta` command (and `python -m chiruta.lab`)."""
+    try:
+        return main()
+    except FenceError as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

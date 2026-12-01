@@ -59,7 +59,7 @@ def _frame(n_days: int = 12, bars: int = 30, seed: int = 7) -> pd.DataFrame:
 
 
 def _orb_generate(setup_bars, daily_ctx, params):
-    """examples/orb_demo/signal.py's generate, inlined (next_bar_open shape)."""
+    """chiruta/examples/orb_demo/signal.py's generate, inlined (next_bar_open shape)."""
     ohlc = setup_bars[["open", "high", "low", "close"]].to_numpy()
     side = int(np.sign(ohlc[-1, 3] - ohlc[0, 0]))
     if side == 1:

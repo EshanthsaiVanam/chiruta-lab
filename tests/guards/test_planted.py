@@ -24,7 +24,7 @@ from chiruta.guards.planted import (leak_future, plant_continuation_edge,
 from chiruta.stats.inference import hac_t
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEMO = REPO_ROOT / "examples" / "orb_demo" / "strategy.yaml"
+DEMO = REPO_ROOT / "chiruta" / "examples" / "orb_demo" / "strategy.yaml"
 START, IS_END, END = "2022-01-03", "2023-01-03", "2023-02-01"
 
 
@@ -68,14 +68,14 @@ def test_planted_bars_stay_valid(edged_bars):
 
 
 def test_planted_edge_is_detected_by_the_engine(tmp_path, edged_bars):
-    r = _trade_R(tmp_path, "EDGE", edged_bars, "examples/orb_demo/signal.py")
+    r = _trade_R(tmp_path, "EDGE", edged_bars, "chiruta/examples/orb_demo/signal.py")
     mean, t, _ = hac_t(r)
     assert len(r) > 150
     assert mean > 0 and t > 3.0, (mean, t)
 
 
 def test_zero_edge_data_shows_nothing(tmp_path, placebo_bars):
-    r = _trade_R(tmp_path, "NULL", placebo_bars, "examples/orb_demo/signal.py")
+    r = _trade_R(tmp_path, "NULL", placebo_bars, "chiruta/examples/orb_demo/signal.py")
     _, t, _ = hac_t(r)
     assert abs(t) < 2.5, t
 
@@ -124,7 +124,7 @@ def test_lookahead_cheat_is_caught_and_honest_signal_passes(tmp_path, placebo_ba
     cheat = _lookahead_verdict(tmp_path, "CHEAT", bars,
                                "chiruta/guards/planted_signals/peek_last_setup_close.py",
                                entry_type="stop_trigger", stop_fill="exact")
-    honest = _lookahead_verdict(tmp_path, "HONEST", bars, "examples/orb_demo/signal.py")
+    honest = _lookahead_verdict(tmp_path, "HONEST", bars, "chiruta/examples/orb_demo/signal.py")
     assert cheat == "fail"
     assert honest == "pass"
 

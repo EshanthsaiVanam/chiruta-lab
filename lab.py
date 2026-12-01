@@ -1,11 +1,7 @@
-"""Entry point: `python lab.py <command>` (see chiruta/lab/cli.py)."""
+"""Entry point from a clone: `python lab.py <command>` (same as `chiruta <command>`)."""
 import sys
 
-from chiruta.lab.cli import FenceError, main
+from chiruta.lab.cli import console
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except FenceError as exc:
-        print(f"REFUSED: {exc}", file=sys.stderr)
-        sys.exit(2)
+    sys.exit(console())

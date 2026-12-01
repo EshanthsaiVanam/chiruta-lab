@@ -27,7 +27,7 @@ def _ctx(tmp_path, entry_type="next_bar_open"):
             "params": {"or_candles": 5},
             "costs": {"commission": {"value": 0.0005, "unit": "per_share"},
                       "slippage": {"value": 0.0, "unit": "per_share"}},
-            "signal_ref": "examples/orb_demo/signal.py",
+            "signal_ref": "chiruta/examples/orb_demo/signal.py",
             "execution": {"entry_type": entry_type, "stop_fill": "gap_aware",
                           "atr_period": 14, "daily_adjustment": "raw"},
         },

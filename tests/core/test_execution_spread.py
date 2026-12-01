@@ -15,7 +15,7 @@ import pandas as pd
 import pytest
 
 from chiruta.engine.engine import EngineConfigError, build_config, run_backtest
-from examples.orb_demo.signal import generate as orb_generate
+from chiruta.examples.orb_demo.signal import generate as orb_generate
 
 SPEC = {
     "contract": "strategy_spec.v2", "schema_version": 2, "name": "SPREAD_TEST",
@@ -24,7 +24,7 @@ SPEC = {
     "params": {},
     "costs": {"commission": {"value": 0.0005, "unit": "per_share"},
               "slippage": {"value": 0.0, "unit": "per_share"}},
-    "signal_ref": "examples/orb_demo/signal.py",
+    "signal_ref": "chiruta/examples/orb_demo/signal.py",
     "execution": {"entry_type": "next_bar_open", "stop_fill": "gap_aware",
                   "atr_period": 14, "daily_adjustment": "raw"},
 }
