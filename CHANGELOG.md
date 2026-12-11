@@ -33,6 +33,15 @@
 - **Backtests say what `pnl_R` contains.** New metric `cost_scope_note`: the
   engine charges no slippage or market impact, and under `bid_only` no spread.
 - **Regression test for refundable evaluation fees.** No behaviour change.
+- **Engine: spreads of zero or less are counted; ENGINE_SHA256 re-pinned.**
+  Under `spread_model: bid_ask`, new diagnostics
+  `trades_filled_at_nonpositive_spread` and
+  `entry_scans_over_nonpositive_spread` count crossing-leg fills and buy-entry
+  scans on bars that record a spread of zero or less (before, such a fill looked
+  like a priced one). No fill or P&L changes. The `slippage` capability reports
+  the fill count. The engine hash was re-pinned for this change alone, after
+  review: diagnostics added in `chiruta/engine/execution.py`
+  (`d4fbe344…` → `767b0d53…`). Runs record the new `engine_sha`.
 
 ## v0.1.1 — PyPI package
 

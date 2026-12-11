@@ -196,6 +196,25 @@ class TestMissingSpread:
         assert diag["trades_filled_without_spread"] == 1
         assert row["fill_bar_spread_cost"] == 0.0
 
+    def test_a_zero_spread_fill_bar_is_counted_and_fills_as_recorded(self):
+        # v0.1.2, planted: the entry bar records spread 0.
+        # The fill is unchanged (ask = bid + 0 = 100.70, the same 208 shares and
+        # AUM as the NaN case above); only the new counter records it.
+        row, _, diag = run(config(spread_model="bid_ask"), LONG_EOD,
+                           spread=[3, 3, 0, 3, 3])
+        assert row["shares"] == 208
+        assert row["AUM"] == pytest.approx(25145.392, abs=1e-6)
+        assert diag["trades_filled_at_nonpositive_spread"] == 1
+        assert diag["trades_filled_without_spread"] == 0
+        assert row["fill_bar_spread_cost"] == 0.0
+
+    def test_positive_spreads_leave_the_new_counters_at_zero(self):
+        # quiet case: every bar recorded a positive spread
+        _, _, diag = run(config(spread_model="bid_ask"), LONG_EOD,
+                         spread=[3, 3, 5, 3, 3])
+        assert diag["trades_filled_at_nonpositive_spread"] == 0
+        assert diag["entry_scans_over_nonpositive_spread"] == 0
+
     def test_bid_ask_refuses_a_frame_with_no_spread_column(self):
         with pytest.raises(EngineConfigError, match="spread"):
             run(config(spread_model="bid_ask"), LONG_EOD, spread=None)
@@ -207,6 +226,7 @@ class TestDefaultIsUntouched:
         row, results, diag = run(config(), LONG_EOD, spread=[3, 3, 5, 3, 3])
         assert "spread_model" not in diag
         assert "trades_filled_without_spread" not in diag
+        assert "trades_filled_at_nonpositive_spread" not in diag
         assert "fill_bar_spread_cost" not in results.columns
         assert row["AUM"] == pytest.approx(25145.392, abs=1e-6)
 
@@ -264,6 +284,18 @@ class TestEntryDecisionsOnMissingSpread:
         _, _, diag = run(cfg, FLAT_UP, spread=[np.nan, 1, 1], generate=gen)
         assert diag["n_no_trade"] == 1
         assert diag["entry_scans_over_missing_spread"] == 1
+
+    def test_a_buy_scan_across_a_zero_spread_bar_is_counted_separately(self):
+        # v0.1.2, planted: the same no-trade day as above, but bar 0 records
+        # spread 0 instead of none. ask high = 100.9 + 0 < 101.0, as at bid, so
+        # the decision is the same; the new counter records it, the NaN one does not.
+        gen = _stop_trigger_signal([(1, 101.0, 99.9, None)])
+        cfg = config("stop_trigger", "exact", setup_bars=1,
+                     spread_model="bid_ask")
+        _, _, diag = run(cfg, FLAT_UP, spread=[0, 1, 1], generate=gen)
+        assert diag["n_no_trade"] == 1
+        assert diag["entry_scans_over_nonpositive_spread"] == 1
+        assert diag["entry_scans_over_missing_spread"] == 0
 
     def test_a_nan_bar_after_the_trigger_bar_did_not_decide_anything(self):
         gen = _stop_trigger_signal([(1, 101.0, 99.9, None)])

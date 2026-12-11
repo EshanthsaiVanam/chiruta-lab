@@ -32,7 +32,12 @@ SPREAD_POINT price points, 0.1 by default). Under `bid_ask`:
   * setup/opening-range levels stay bid-derived: the signal sees bid bars;
   * a bar with no recorded spread (NaN) is quoted at bid; when that bar is a
     trade's crossing-leg fill bar, the trade is counted in
-    `trades_filled_without_spread`.
+    `trades_filled_without_spread`;
+  * a recorded spread of zero or less is used as recorded (a zero spread
+    fills at bid) but is a data defect on a quoted market, so it is counted
+    separately: `trades_filled_at_nonpositive_spread` for crossing-leg fill
+    bars, `entry_scans_over_nonpositive_spread` for buy-entry scans. Neither
+    count changes any fill or P&L.
 """
 from __future__ import annotations
 
@@ -212,7 +217,9 @@ def diag_keys(config) -> dict:
         return {}
     keys = {"spread_model": config.ext.spread_model,
             "trades_filled_without_spread": 0,
-            "entry_scans_over_missing_spread": 0}
+            "entry_scans_over_missing_spread": 0,
+            "trades_filled_at_nonpositive_spread": 0,
+            "entry_scans_over_nonpositive_spread": 0}
     if config.ext.partials:
         keys.update({"n_partial_fills": 0, "partial_leg_R": []})
     if config.ext.hold_overnight:
@@ -228,6 +235,16 @@ def day_matrix(day_data: pd.DataFrame, config) -> np.ndarray:
     if _bid_ask(config):
         return day_data[_OHLC + ["spread"]].values
     return day_data[_OHLC].values
+
+
+def _nonpositive(spread) -> bool:
+    """A recorded (not NaN) spread of zero or less: counted, never changed."""
+    return not pd.isna(spread) and float(spread) <= 0
+
+
+def _scan_has_nonpositive(spreads: np.ndarray) -> bool:
+    """Any recorded spread <= 0 among scanned bars (NaN compares False)."""
+    return bool((spreads.astype(float) <= 0).any())
 
 
 def _spread_price(matrix: np.ndarray) -> np.ndarray:
@@ -298,6 +315,8 @@ def _resolve_st(reference: Callable, sig: Any, ohlc: np.ndarray, setup_n: int,
         last = info[2] if info is not None else len(ohlc) - 1
         if np.isnan(ohlc[setup_n - 1:last + 1, 4].astype(float)).any():
             diag["entry_scans_over_missing_spread"] += 1
+        if _scan_has_nonpositive(ohlc[setup_n - 1:last + 1, 4]):
+            diag["entry_scans_over_nonpositive_spread"] += 1
     return info
 
 
@@ -388,6 +407,8 @@ def _one_trade(info: tuple, offset: int, ohlc: np.ndarray, prev_aum: float,
         spreads = [post[bar, 4] for _, bar in buys]
         if any(pd.isna(x) for x in spreads):
             diag["trades_filled_without_spread"] += 1
+        if any(_nonpositive(x) for x in spreads):
+            diag["trades_filled_at_nonpositive_spread"] += 1
         spread_cost = sum(n * (0.0 if pd.isna(x) else float(x)) * SPREAD_POINT
                           for (n, _), x in zip(buys, spreads))
     pnl = 0.0
@@ -548,6 +569,8 @@ def _open_overnight(info: tuple, entry_bar: int, shares: int, eod_pps: float,
         spread_cost = 0.0
         if side == 1:
             s = post[0, 4]
+            if _nonpositive(s):
+                diag["trades_filled_at_nonpositive_spread"] += 1
             if pd.isna(s):
                 diag["trades_filled_without_spread"] += 1
             else:
@@ -621,6 +644,8 @@ def _carry_session(results: pd.DataFrame, diag: dict, t: int, prev_aum: float,
             s = ohlc[bar, 4]
             if pd.isna(s):
                 diag["trades_filled_without_spread"] += 1
+            if _nonpositive(s):
+                diag["trades_filled_at_nonpositive_spread"] += 1
             if "fill_bar_spread_cost" not in results.columns:
                 results["fill_bar_spread_cost"] = 0.0
             results.loc[t, "fill_bar_spread_cost"] = (
@@ -694,6 +719,8 @@ def _resolve_pending(sig: Any, ohlc: np.ndarray, setup_n: int, bid_ask: bool,
     if bid_ask and any(c[0] == 1 for c in candidates):
         if np.isnan(ohlc[setup_n - 1:decided + 1, 4].astype(float)).any():
             diag["entry_scans_over_missing_spread"] += 1
+        if _scan_has_nonpositive(ohlc[setup_n - 1:decided + 1, 4]):
+            diag["entry_scans_over_nonpositive_spread"] += 1
     return info
 
 

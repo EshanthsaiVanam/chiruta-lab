@@ -206,7 +206,8 @@ def combined_modeled_cost(s_cost: pd.Series, i_cost: pd.Series) -> pd.Series:
 
 def engine_spread_reconciliation(trades: pd.DataFrame,
                                  overlay_spread_cost: pd.Series,
-                                 n_filled_without_spread: int) -> dict:
+                                 n_filled_without_spread: int,
+                                 n_filled_at_nonpositive_spread: int = 0) -> dict:
     """Overlay spread estimate vs the spread the engine charged (bid_ask).
 
     `trades["fill_bar_spread_cost"]` is the engine's per-trade figure
@@ -227,6 +228,8 @@ def engine_spread_reconciliation(trades: pd.DataFrame,
         "slippage_engine_fill_bar_spread_cost_dollar": float(engine.sum()),
         "slippage_engine_trades_filled_without_spread": int(
             n_filled_without_spread),
+        "slippage_engine_trades_filled_at_nonpositive_spread": int(
+            n_filled_at_nonpositive_spread),
         "slippage_reconciled_n_trades": int(defined.sum()),
         "slippage_reconciled_engine_spread_dollar": engine_on,
         "slippage_reconciled_overlay_spread_dollar": overlay_on,
@@ -380,7 +383,9 @@ def _reconciliation_section(m: dict) -> str:
         f"${m['slippage_reconciled_overlay_spread_dollar']:,.2f}\n"
         f"  overlay / engine                : {ratio_text}\n"
         "Trades filled at bid because the fill bar recorded no spread: "
-        f"{m['slippage_engine_trades_filled_without_spread']:,}\n\n"
+        f"{m['slippage_engine_trades_filled_without_spread']:,}\n"
+        "Trades whose fill bar recorded a spread of zero or less: "
+        f"{m['slippage_engine_trades_filled_at_nonpositive_spread']:,}\n\n"
         f"**Caveat.** {m['slippage_bid_ask_caveat']}\n\n")
 
 
@@ -548,7 +553,8 @@ def run(ctx: Context) -> dict:
     }
     if diag.get("spread_model") == "bid_ask":
         metrics.update(engine_spread_reconciliation(
-            trades, s_cost, diag["trades_filled_without_spread"]))
+            trades, s_cost, diag["trades_filled_without_spread"],
+            diag.get("trades_filled_at_nonpositive_spread", 0)))
         metrics["slippage_bid_ask_caveat"] = BID_ASK_CAVEAT
 
     trades_csv = out_dir / "trades.csv"

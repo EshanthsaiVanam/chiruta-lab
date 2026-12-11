@@ -421,6 +421,18 @@ def test_reconciliation_compares_only_trades_the_overlay_could_price():
     assert m["slippage_engine_trades_filled_without_spread"] == 1
 
 
+def test_reconciliation_reports_zero_spread_fills_beside_missing_ones():
+    """v0.1.2: the engine's zero-or-less spread count reaches the report; it
+    defaults to 0 for callers that do not pass it."""
+    from chiruta.analyses.slippage import engine_spread_reconciliation
+    trades = pd.DataFrame({"fill_bar_spread_cost": [1.0, 0.0]})
+    m = engine_spread_reconciliation(trades, pd.Series([1.0, 1.0]), 0,
+                                     n_filled_at_nonpositive_spread=1)
+    assert m["slippage_engine_trades_filled_at_nonpositive_spread"] == 1
+    m0 = engine_spread_reconciliation(trades, pd.Series([1.0, 1.0]), 0)
+    assert m0["slippage_engine_trades_filled_at_nonpositive_spread"] == 0
+
+
 def test_reconciliation_ratio_is_null_when_the_engine_charged_nothing():
     from chiruta.analyses.slippage import engine_spread_reconciliation
     trades = pd.DataFrame({"fill_bar_spread_cost": [0.0, 0.0]})
