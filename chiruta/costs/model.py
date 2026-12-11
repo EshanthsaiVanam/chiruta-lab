@@ -4,7 +4,11 @@ overnight financing (swap).
 Nothing here ships a number for any broker or instrument: every cost is an
 argument you supply from YOUR broker's published schedule. Defaults are zero,
 so a model you forgot to fill in costs nothing -- and `describe()` says so in
-writing, so a cost-free run is never silent.
+writing, so a cost-free run is never silent. The one exception is swap: the
+long and short swap rates default to None ("not declared"), and a trade held
+over a rollover with an undeclared rate is REFUSED rather than charged zero.
+Set the rate from your broker, or set 0.0 explicitly where financing is truly
+zero.
 
 Conventions
 -----------
@@ -39,8 +43,8 @@ class CostModel:
     slippage_bp: float = 0.0            # per side, adverse, bp of mid
     tick_size: float | None = None      # None = no rounding
     point_value: float = 1.0
-    swap_long_bp: float = 0.0           # bp of entry notional per night, long
-    swap_short_bp: float = 0.0          # bp of entry notional per night, short
+    swap_long_bp: float | None = None   # bp of entry notional per night, long; None = not declared
+    swap_short_bp: float | None = None  # bp of entry notional per night, short; None = not declared
     rollover_hour: int = 17             # local hour the swap is booked
     triple_weekday: int | None = 2      # weekday whose rollover counts 3 nights
     charge_weekends: bool = False       # count Sat/Sun rollovers too
@@ -76,8 +80,8 @@ class CostModel:
                        commission_min=self.commission_min * k,
                        slippage_ticks=self.slippage_ticks * k,
                        slippage_bp=self.slippage_bp * k,
-                       swap_long_bp=self.swap_long_bp * k,
-                       swap_short_bp=self.swap_short_bp * k)
+                       swap_long_bp=None if self.swap_long_bp is None else self.swap_long_bp * k,
+                       swap_short_bp=None if self.swap_short_bp is None else self.swap_short_bp * k)
 
     def describe(self) -> str:
         parts = [f"{f.name}={getattr(self, f.name)}" for f in fields(self)
@@ -169,7 +173,13 @@ def trade_costs(side: int, qty: float, entry_mid: float, exit_mid: float,
     nights = (rollover_nights(entry_time, exit_time, m)
               if entry_time is not None and exit_time is not None else 0)
     rate = m.swap_long_bp if side == 1 else m.swap_short_bp
-    swap = nights * rate / 1e4 * abs(qty) * entry_mid * pv
+    if nights > 0 and rate is None:
+        which = "swap_long_bp" if side == 1 else "swap_short_bp"
+        raise ValueError(
+            f"{which} is not declared but this trade is held over {nights} rollover "
+            "night(s). Set it from your broker's swap schedule, or set it to 0.0 if "
+            "financing is truly zero; an unknown swap is never charged as zero.")
+    swap = nights * rate / 1e4 * abs(qty) * entry_mid * pv if nights else 0.0
     net = gross - friction - comm - swap
     return TradeCosts(gross=gross, entry_fill=e_fill, exit_fill=x_fill,
                       spread_and_slippage=friction, commission=comm, swap=swap,

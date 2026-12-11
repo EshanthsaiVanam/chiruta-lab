@@ -17,6 +17,12 @@
   idea's files or this idea's `holdout/` folder is refused. `lab.script_context()`
   drops rows on or after `dates.is_end` and records the count
   (`holdout_sealed`). New module `chiruta.guards.reads`; Python-process only.
+- **Breaking: an undeclared swap rate is an error, not zero.**
+  `CostModel.swap_long_bp` and `swap_short_bp` now default to `None` (not
+  declared), and `trade_costs` raises for a trade held over a rollover whose
+  side has no declared rate, instead of charging zero. Intraday trades are
+  unaffected. **Migration:** set both rates from your broker's swap schedule,
+  or pass `swap_long_bp=0.0, swap_short_bp=0.0` to keep the old behaviour.
 
 ## v0.1.1 — PyPI package
 

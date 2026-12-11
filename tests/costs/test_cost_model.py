@@ -89,3 +89,35 @@ def test_swap_money():
 def test_bad_models_are_refused(kw):
     with pytest.raises(ValueError):
         CostModel(**kw)
+
+
+# -- v0.1.2: an undeclared swap is refused, never charged as zero ------------
+
+def test_overnight_trade_with_undeclared_swap_is_refused():
+    """Planted: a long held over one rollover with no swap rate declared."""
+    with pytest.raises(ValueError, match="swap_long_bp is not declared"):
+        trade_costs(1, 10, 100.0, 101.0, CostModel(), "2024-01-08 10:00", "2024-01-09 10:00")
+    # only the long side declared: the short side is still unknown
+    with pytest.raises(ValueError, match="swap_short_bp is not declared"):
+        trade_costs(-1, 10, 100.0, 99.0, CostModel(swap_long_bp=1.0),
+                    "2024-01-08 10:00", "2024-01-09 10:00")
+
+
+def test_explicit_zero_swap_keeps_the_old_behaviour():
+    t = trade_costs(1, 10, 100.0, 101.0, CostModel(swap_long_bp=0.0, swap_short_bp=0.0),
+                    "2024-01-08 10:00", "2024-01-09 10:00")
+    assert t.nights == 1 and t.swap == 0.0
+
+
+def test_intraday_and_untimed_trades_need_no_swap():
+    """Quiet case: nothing is held over a rollover, so nothing is refused."""
+    intraday = trade_costs(1, 10, 100.0, 101.0, CostModel(), "2024-01-08 10:00", "2024-01-08 15:00")
+    untimed = trade_costs(1, 10, 100.0, 101.0, CostModel())
+    assert intraday.swap == 0.0 and intraday.nights == 0
+    assert untimed.swap == 0.0 and untimed.nights == 0
+
+
+def test_scaled_keeps_an_undeclared_swap_undeclared():
+    m = CostModel(spread=0.02).scaled(2)
+    assert m.swap_long_bp is None and m.swap_short_bp is None
+    assert CostModel(swap_long_bp=1.5, swap_short_bp=-0.5).scaled(2).swap_long_bp == pytest.approx(3.0)
