@@ -15,6 +15,23 @@ from . import Context, register
 from ._multitrade import refuse_if_multi_trade
 
 
+#: What pnl_R contains, by spread model. The engine refuses a non-zero
+#: slippage, so slippage and impact are never inside pnl_R; the slippage
+#: capability serves a MODELED estimate beside it.
+COST_SCOPE = {
+    "bid_only": ("pnl_R includes the declared commission only: it excludes the bid-ask spread, slippage and "
+                 "market impact. See the slippage capability, or declare engine.spread_model: bid_ask."),
+    "bid_ask": ("pnl_R includes the declared commission and the fill bar's bid-ask spread; it excludes "
+                "slippage and market impact. See the slippage capability."),
+}
+
+
+def cost_scope_note(config) -> str:
+    """The cost-scope sentence for this run's spread model."""
+    ext = getattr(config, "ext", None)
+    return COST_SCOPE["bid_ask" if getattr(ext, "spread_model", None) == "bid_ask" else "bid_only"]
+
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -57,6 +74,7 @@ def run(ctx: Context) -> dict:
         "n_stopped": int(diag["n_stopped"]),
         "n_eod": int(diag["n_eod"]),
         **({"engine_spread_model": diag["spread_model"]} if "spread_model" in diag else {}),
+        "cost_scope_note": cost_scope_note(ctx.config),
         # Data coverage last: provenance wins a key collision (same rule as
         # _conditions.build_condition_result, which carries every other stage).
         **dict(ctx.data_coverage),

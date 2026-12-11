@@ -30,6 +30,8 @@
 - **Sweep EV is labelled descriptive.** `ev_sweep` tables carry
   `attrs["ev_kind"] == "descriptive"` and a note, plus an optional
   `selected_on` column; `cell_stats(..., label=...)` passes a label through.
+- **Backtests say what `pnl_R` contains.** New metric `cost_scope_note`: the
+  engine charges no slippage or market impact, and under `bid_only` no spread.
 
 ## v0.1.1 — PyPI package
 

@@ -508,6 +508,9 @@ account you trade beside the variant's `strategy.yaml`:
 
 **A bid-quoted CFD file is refused.** Declare `engine.spread_model: bid_ask`
 (charge the recorded spread) or `bid_only` (cost-free, on purpose).
+Either way, the engine charges no slippage or market impact: every `backtest`
+result says what its `pnl_R` contains in `cost_scope_note`, and the `slippage`
+capability serves a modelled estimate beside it.
 
 **Windows console shows odd characters.** Some reports contain Unicode
 dashes; run `chcp 65001` or set `PYTHONIOENCODING=utf-8`.
