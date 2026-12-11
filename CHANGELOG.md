@@ -27,6 +27,9 @@
   `parse_pin`, and `count --at N_BYTES:SHA256` on the CLI, read the log as it
   was at a `head()` pin and refuse a pinned prefix that was edited. `lab run`
   and `lab script` record the idea's trial-log head in run.json.
+- **Sweep EV is labelled descriptive.** `ev_sweep` tables carry
+  `attrs["ev_kind"] == "descriptive"` and a note, plus an optional
+  `selected_on` column; `cell_stats(..., label=...)` passes a label through.
 
 ## v0.1.1 — PyPI package
 

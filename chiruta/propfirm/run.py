@@ -14,11 +14,13 @@ def _q(x: np.ndarray, q: float) -> float:
     return float(np.percentile(x, q)) if len(x) else float("nan")
 
 
-def cell_stats(plan: R.Plan, res: dict, fee_path: str, split: float | None = None) -> dict:
+def cell_stats(plan: R.Plan, res: dict, fee_path: str, split: float | None = None,
+               label: str | None = None) -> dict:
     """Summary statistics of one simulated cell under one fee path (see `rules.fee_paths`).
 
     split overrides the plan's profit split when given. EV per attempt = trader's share of gross payouts + refund
-    - fees; ev_se is its Monte Carlo standard error."""
+    - fees; ev_se is its Monte Carlo standard error. `label` (e.g. "descriptive: risk chosen on these paths") is
+    passed through unchanged as the "label" key, so a reported EV can carry how it was obtained."""
     out = res["outcome"]
     n = len(out)
     passed = out == 0
@@ -36,7 +38,7 @@ def cell_stats(plan: R.Plan, res: dict, fee_path: str, split: float | None = Non
     def given_pass(x: np.ndarray) -> float:
         return float(x[passed].mean()) if pp else float("nan")
 
-    return {
+    out = {
         "n_paths": n, "p_pass": p_pass,
         "p_fail_max_loss": float((out == 1).mean()), "p_fail_daily_loss": float((out == 2).mean()),
         "p_still_running": float((out == 3).mean()), "p_expired": float((out == 4).mean()),
@@ -60,6 +62,9 @@ def cell_stats(plan: R.Plan, res: dict, fee_path: str, split: float | None = Non
         "share_lev_bound": float(res["lev_bound"].sum() / tr), "share_dll_hit": float(res["dll_hits"].sum() / tr),
         "max_payouts_seen": int(res["n_payouts"].max()) if n else 0,
     }
+    if label is not None:
+        out["label"] = label
+    return out
 
 
 def outcome_codes_ok(res: dict) -> bool:

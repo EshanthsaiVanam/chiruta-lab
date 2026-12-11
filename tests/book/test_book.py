@@ -191,6 +191,22 @@ def test_ev_sweep_has_an_interior_optimum_for_a_real_edge(plan):
     assert table["p_fail_max_loss"].iloc[-1] > table["p_fail_max_loss"].iloc[1]
 
 
+def test_ev_sweep_says_its_ev_is_descriptive(plan):
+    """v0.1.2: the sweep ranks k on the same paths that report EV, so
+    the table carries that label; the numbers themselves are unchanged."""
+    tab = _tab(0.3)
+    kw = dict(k_grid=[0.5, 2.0], base_risk=0.1, unit="micro",
+              make_orders=ev_sweep.iid_orders(800), n_paths=60, seed=7)
+    plain = ev_sweep.ev_sweep(tab, plan, **kw)
+    tagged = ev_sweep.ev_sweep(tab, plan, selected_on="synthetic study period", **kw)
+    for t in (plain, tagged):
+        assert t.attrs["ev_kind"] == "descriptive"
+        assert "itself a selection" in t.attrs["note"]
+    assert "selected_on" not in plain.columns
+    assert (tagged["selected_on"] == "synthetic study period").all()
+    pd.testing.assert_frame_equal(plain, tagged.drop(columns="selected_on"))
+
+
 def test_block_orders_generator_shape():
     make = ev_sweep.block_orders(300, mean_block=5.0)
     out = make(4, 700, np.random.default_rng(0))
