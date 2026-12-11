@@ -48,6 +48,7 @@ from . import Context, register
 from ._conditions import build_condition_result, condition_out_dir, now_iso
 from ._trials import (SUPPORTED_ENTRY_TYPE, config_for, daily_returns,
                       param_grid, run_config, slice_days)
+from ._warmup import warm_up_day
 
 #: Number of train/test pairs. Six gives a readable per-fold table and leaves
 #: each test window large enough to carry trades on e.g. a seven-year
@@ -128,15 +129,10 @@ def walk_forward_efficiency(oos_annual: float,
     return float(oos_annual / is_annual)
 
 
-def _warm_up_day(days: pd.DatetimeIndex, start: pd.Timestamp) -> pd.Timestamp:
-    """The source day immediately before `start`, or `start` when there is none.
-
-    Only the very first day of the in-sample frame has no predecessor. There the
-    window is genuinely one day short and says so by returning fewer rows than
-    it declares, rather than borrowing a day from outside the sample.
-    """
-    pos = int(days.searchsorted(start))
-    return pd.Timestamp(days[pos - 1]) if pos > 0 else pd.Timestamp(start)
+#: Shared with `oos` and `lab holdout` (chiruta/analyses/_warmup.py). Only the very
+#: first day of the in-sample frame has no predecessor; there the window is
+#: genuinely one day short and says so by returning fewer rows than it declares.
+_warm_up_day = warm_up_day
 
 
 def _run_window(frame: pd.DataFrame, ctx: Context, setup_bars: int,

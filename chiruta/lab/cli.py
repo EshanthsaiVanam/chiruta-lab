@@ -325,6 +325,7 @@ def cmd_holdout(args) -> int:
     """
     import pandas as pd
     from chiruta.analyses import make_context, run_capability
+    from chiruta.analyses._warmup import window_day_count, window_with_warm_up
     from chiruta.analyses.oos import r29_verdict, r31_verdict, validate_oos_data
     from chiruta.engine.engine import results_csv_frame, run_backtest
     from chiruta.engine.metrics import cagr, max_drawdown, price2return, sharpe_ratio
@@ -356,7 +357,10 @@ def cmd_holdout(args) -> int:
             fh.write(f"\n- PEEK #{peeks + 1} at {_now()} -- variant `{vdir.name}` "
                      f"over [{dates['is_end']}, {dates['end']}). "
                      f"Reason: {args.again or 'first look'}\n")
-        results, _diag = run_backtest(oos_frame, ctx.config, ctx.params,
+        # One warm-up day (the last study-period day): the engine never trades
+        # row 0, so without it the first holdout day is never evaluated.
+        window, warm_day = window_with_warm_up(ctx.frame, pd.Timestamp(dates["is_end"]))
+        results, _diag = run_backtest(window, ctx.config, ctx.params,
                                       ctx.generate)
     finally:
         _assert_unchanged(before)
@@ -368,7 +372,9 @@ def cmd_holdout(args) -> int:
                "is_sharpe": round(is_sharpe, 4),
                "holdout_sharpe": round(hold_sharpe, 4),
                "holdout_n_trades": n_trades,
-               "holdout_n_days": int(len(results)),
+               "holdout_n_days": window_day_count(results, pd.Timestamp(dates["is_end"])),
+               "holdout_warm_up_day": None if warm_day is None else warm_day.date().isoformat(),
+               "holdout_first_day_evaluated": warm_day is not None,
                "holdout_cagr": round(float(cagr(rets)), 4),
                "holdout_max_drawdown": round(float(max_drawdown(rets)), 4),
                "R29_min_trades": r29_verdict(n_trades)["verdict"],

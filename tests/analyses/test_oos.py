@@ -23,6 +23,7 @@ from chiruta.analyses.oos import (R29_MIN_TRADES, degradation, locate_is_sharpe,
 from chiruta.contracts.loader import validate
 from chiruta.engine import guards
 from chiruta.engine.data import SyntheticProvider
+from chiruta.engine.engine import run_backtest
 
 from tests.analyses.test_capabilities import STRATEGY_DOC
 
@@ -144,15 +145,30 @@ def test_oos_capability_happy_path(happy, ctx, is_result):
     assert oos["attempts"][-1]["allowed"] is True
 
 
-def test_results_csv_is_oos_window_only(happy):
+def _last_is_day(ctx) -> pd.Timestamp:
+    days = pd.DatetimeIndex(sorted(ctx.frame["day"].unique()))
+    return pd.Timestamp(days[days < IS_END].max())
+
+
+def test_results_csv_is_oos_window_plus_its_seed_row(happy, ctx):
+    """v0.1.2: the OOS run starts one warm-up day early so the first OOS
+    day is evaluated. The CSV keeps that one row: it is the engine's AUM seed
+    (no trade, AUM_0), dated the last IS day, so AUM-derived returns (e.g.
+    montecarlo) cover every OOS day. Nothing else before is_end may appear."""
     _result, octx = happy
     csv_path = (Path(octx.results_root) / "ORB_SYN" / "oos"
                 / "20260714_000001" / "results.csv")
-    dates = pd.to_datetime(pd.read_csv(csv_path)["Date"])
-    assert dates.min() >= IS_END, "OOS results must start on/after is_end"
+    df = pd.read_csv(csv_path)
+    dates = pd.to_datetime(df["Date"])
+    before = df[dates < IS_END]
+    assert len(before) == 1, "exactly one pre-OOS row: the warm-up seed"
+    assert pd.Timestamp(before["Date"].iloc[0]) == _last_is_day(ctx)
+    assert before["in_trade"].iloc[0] == 0
+    assert before["AUM"].iloc[0] == pytest.approx(ctx.config.aum_0)
+    assert dates.iloc[1:].min() >= IS_END
 
 
-def test_oos_engine_sees_only_oos_days(ctx, is_result, tmp_path, monkeypatch):
+def test_oos_engine_sees_oos_days_plus_one_warm_up_day(ctx, is_result, tmp_path, monkeypatch):
     """The engine runs exactly once, only on OOS days, and only AFTER the
     gate has burned the shot."""
     manifest_path = tmp_path / "manifest.json"
@@ -170,10 +186,43 @@ def test_oos_engine_sees_only_oos_days(ctx, is_result, tmp_path, monkeypatch):
     monkeypatch.setattr(analyses.oos, "run_backtest", spy)
     run_capability("oos", octx)
     assert len(calls) == 1
-    assert calls[0]["min_day"] >= IS_END
+    # v0.1.2: exactly one IS day reaches the engine, the warm-up seed,
+    # which the engine never trades (row 0).
+    assert calls[0]["min_day"] == _last_is_day(ctx)
     assert calls[0]["burned_first"], "engine must only run post-gate"
     assert ctx.frame["day"].min() < IS_END, \
         "fixture must include IS days or the window proof is vacuous"
+
+
+def test_first_oos_day_is_evaluated_like_any_other(ctx, is_result, tmp_path,
+                                                   monkeypatch):
+    """v0.1.2, planted: the engine loop starts at t = 1, so the first day
+    of the frame it is given is never traded. With the warm-up day the first
+    OOS day must get the decision it gets mid-series, in one run over the
+    whole frame. Before the fix it was the AUM seed: side 0."""
+    full, _ = run_backtest(ctx.frame, ctx.config, ctx.params, ctx.generate)
+    fdates = pd.to_datetime(full["Date"])
+    first_oos = fdates[fdates >= IS_END].min()
+    ref_side = int(full.loc[fdates == first_oos, "side"].iloc[0])
+    assert ref_side != 0, "fixture must trade on the first OOS day or the check is vacuous"
+
+    octx = _locked_ctx(ctx, tmp_path / "manifest.json", "20260714_000020")
+    real = analyses.oos.run_backtest
+    got = {}
+
+    def spy(frame, config, params, generate):
+        got["res"], diag = real(frame, config, params, generate)
+        return got["res"], diag
+
+    monkeypatch.setattr(analyses.oos, "run_backtest", spy)
+    result = run_capability("oos", octx)
+    res = got["res"]
+    rdates = pd.to_datetime(res["Date"])
+    assert int(res.loc[rdates == first_oos, "side"].iloc[0]) == ref_side
+    m = result["metrics"]
+    assert m["oos_first_day_evaluated"] is True
+    assert m["oos_warm_up_day"] == _last_is_day(ctx).date().isoformat()
+    assert m["oos_n_days"] == int((rdates >= IS_END).sum())
 
 
 # -- the four lock behaviors ----------------------------------------------------

@@ -42,6 +42,11 @@ def test_new_from_builtin_then_refused_second_holdout_exits_2(tmp_path):
     flags = ["--variant", "base", "--provider", "csv", "--csv", "data/D.csv"]
     first = _run(["holdout", "idea", *flags], tmp_path)
     assert first.returncode == 0, first.stderr[-2000:]
+    # v0.1.2: the holdout runs from one warm-up day, so its first day is evaluated.
+    import json
+    summary = json.loads(next(tmp_path.rglob("holdout/*/summary.json")).read_text("utf-8"))
+    assert summary["holdout_first_day_evaluated"] is True
+    assert summary["holdout_warm_up_day"] < summary["window"][0]
     second = _run(["holdout", "idea", *flags], tmp_path)
     assert second.returncode == 2
     assert second.stderr.startswith("REFUSED:")

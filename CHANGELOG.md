@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.1.2 — correctness and fencing fixes
+
+- **Holdout and OOS now evaluate their first day.** The engine never trades
+  the first day of the frame it is given (`for t in range(1, len(days))`: row 0
+  seeds the account). Walk-forward already ran each window from one warm-up
+  day; `lab holdout` and the `oos` capability did not, so their first day was
+  an untraded seed while still counted in `holdout_n_days` / `oos_n_days`. Both
+  now run from one warm-up day (the last study-period day, no trade), report
+  `*_warm_up_day` and `*_first_day_evaluated`, and count only window days.
+  Holdout and OOS figures can change by one day of P&L. `results.csv` keeps the
+  seed row, dated the warm-up day, so returns taken from its AUM column cover
+  every window day.
+
 ## v0.1.1 — PyPI package
 
 - Installable from PyPI as `chiruta-lab`, with a `chiruta` command (same as

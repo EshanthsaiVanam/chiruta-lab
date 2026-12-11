@@ -52,6 +52,7 @@ from chiruta.engine.plots import equity_curve
 from . import Context, register
 from ._conditions import (build_condition_result, condition_out_dir,
                           count_phrase, now_iso)
+from ._warmup import window_day_count, window_with_warm_up
 
 #: R29 (docs/CHECK_IDS.md): minimum OOS trade count for the window to mean anything.
 R29_MIN_TRADES = 30
@@ -225,19 +226,24 @@ def _artifacts(results: pd.DataFrame, out_dir: Path, ctx: Context) -> list[dict]
 
 def _metrics(results: pd.DataFrame, oos_frame: pd.DataFrame, is_sharpe: float,
              is_source: str, oos_sharpe: float, r29: dict, r31: dict,
-             lock_version: int) -> dict:
+             lock_version: int, warm_day: pd.Timestamp | None) -> dict:
+    # Row 0 is the engine's AUM seed: the warm-up day when there is one
+    # (_warmup.py), so these returns cover every OOS day.
     returns = price2return(results["AUM"].values)
+    oos_start = oos_frame["day"].min()
     return {
         "is_sharpe": float(is_sharpe),
         "is_source": str(is_source),
         "oos_sharpe": float(oos_sharpe),
         "degradation": float(degradation(oos_sharpe, is_sharpe)),
         "oos_n_trades": int((results["side"] != 0).sum()),
-        "oos_n_days": int(len(results)),
+        "oos_n_days": window_day_count(results, oos_start),
+        "oos_warm_up_day": None if warm_day is None else warm_day.date().isoformat(),
+        "oos_first_day_evaluated": warm_day is not None,
         "oos_final_aum": float(results["AUM"].iloc[-1]),
         "oos_cagr": float(cagr(returns)),
         "oos_max_drawdown": float(max_drawdown(returns)),
-        "oos_start": oos_frame["day"].min().date().isoformat(),
+        "oos_start": oos_start.date().isoformat(),
         "oos_end": oos_frame["day"].max().date().isoformat(),
         "r29_pass": r29["verdict"] == "pass",
         "r31_pass": r31["verdict"] == "pass",
@@ -283,7 +289,10 @@ def run(ctx: Context) -> dict:
     manifest = guards.assert_oos_allowed(manifest_path, ctx.spec,
                                          lock_hash=lock_hash)
 
-    results, _diag = run_backtest(oos_frame, ctx.config, ctx.params,
+    # One warm-up day (the last IS day) so the first OOS day is evaluated:
+    # the engine never trades row 0 (_warmup.py). Row 0 carries no trade.
+    window, warm_day = window_with_warm_up(ctx.frame, is_end)
+    results, _diag = run_backtest(window, ctx.config, ctx.params,
                                   ctx.generate)
     oos_sharpe = float(sharpe_ratio(price2return(results["AUM"].values)))
     oos_n_trades = int((results["side"] != 0).sum())
@@ -293,7 +302,7 @@ def run(ctx: Context) -> dict:
     out_dir = condition_out_dir(ctx, "oos")
     artifacts = _artifacts(results, out_dir, ctx)
     metrics = _metrics(results, oos_frame, is_sharpe, is_source, oos_sharpe,
-                       r29, r31, manifest["oos"]["version"])
+                       r29, r31, manifest["oos"]["version"], warm_day)
     result = build_condition_result(ctx, "oos", out_dir, metrics, artifacts,
                                     started_at, status="pass",
                                     category="validation", verdicts=[r29, r31])

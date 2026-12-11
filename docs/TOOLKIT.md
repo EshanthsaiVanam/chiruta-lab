@@ -105,3 +105,7 @@ Outputs: `projects/<idea>/runs/NN_<label>/` holds `run.md` (plain summary),
 - The engine refuses to run if its source no longer matches
   `chiruta/engine/ENGINE_SHA256` (re-pin deliberately with
   `chiruta.engine.guards.pin_engine_hash()` after reviewing the diff).
+- **The holdout's first day is evaluated:** the engine never trades the first
+  day of the frame it is given, so `lab holdout` hands it one warm-up day (the
+  last study-period day, which carries no trade). `summary.json` records it as
+  `holdout_warm_up_day`.

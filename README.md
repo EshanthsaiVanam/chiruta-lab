@@ -145,11 +145,11 @@ Verdict: **dead**. On zero-edge synthetic data the opening-range breakout
 shows no edge, which is the right answer.
 ...
 | Study-period mean R per trade (HAC t) | +0.042 (+0.33) | 260 trades |
-| Holdout Sharpe (daily) | 1.6842 | 128 trades |
+| Holdout Sharpe (daily) | 1.6413 | 129 trades |
 | Placebo mean R per trade (HAC t) | -0.024 (-0.25) | 260 trades |
 ```
 
-Note the holdout Sharpe of 1.68 on data with no edge: a few months and ~100
+Note the holdout Sharpe of 1.64 on data with no edge: a few months and ~100
 trades of holdout is mostly luck. The verdict comes from the pre-registered
 rule, not from whichever number looks best.
 
@@ -226,7 +226,7 @@ python lab.py index
 What you should see:
 - step 4: `== backtest on base: pass`, `sharpe -1.22…`, `n_trades 260`, and
   `verdict PL05: pass` from the lookahead audit;
-- step 6: `holdout_n_trades 128`, `R29_min_trades pass`; running it again
+- step 6: `holdout_n_trades 129`, `R29_min_trades pass`; running it again
   prints `REFUSED: this idea's holdout was already looked at 1x. Another look
   needs --again "<reason>" …`;
 - step 7: `research/INDEX.md` lists `orb_study` with 2 variants, 2 runs, 1
