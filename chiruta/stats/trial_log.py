@@ -15,11 +15,16 @@ Rules enforced:
   Rolling back log AND chain together is caught only against an outside record: publish `head()` with results.
 - Several processes may append at once: an exclusive lock file serialises writers.
 
+Quoting a count: the log only grows, so a count read "now" can differ from the count a result was computed with.
+Quote N together with the pin it was read at (`head()`), and reproduce it with `count_at(log, pin)` /
+`count --at N_BYTES:SHA256`, which read only the pinned prefix and refuse if it was edited. `lab run` and
+`lab script` record the head of `<idea>/trial_log/` in run.json when that log exists.
+
 CLI (from any directory):
     python -m chiruta.stats.trial_log --dir <project>/trial_log init
     python -m chiruta.stats.trial_log --dir <project>/trial_log add rows.csv
     python -m chiruta.stats.trial_log --dir <project>/trial_log check
-    python -m chiruta.stats.trial_log --dir <project>/trial_log count
+    python -m chiruta.stats.trial_log --dir <project>/trial_log count [--at N_BYTES:SHA256]
 """
 from __future__ import annotations
 
@@ -192,6 +197,44 @@ def head(chain_path: Path) -> dict:
     return {k: chain[-1][k] for k in ("n_rows", "n_bytes", "sha256")} if chain else {}
 
 
+def parse_pin(text: str) -> dict:
+    """A pin as written on the command line: `N_BYTES:SHA256` or `N_ROWS:N_BYTES:SHA256`."""
+    parts = text.strip().split(":")
+    if len(parts) not in (2, 3) or not re.fullmatch(r"[0-9a-f]{64}", parts[-1]):
+        raise TrialLogError(f"pin {text!r}: expected N_BYTES:SHA256 or N_ROWS:N_BYTES:SHA256 (sha256 lowercase hex)")
+    pin = {"n_bytes": int(parts[-2]), "sha256": parts[-1]}
+    if len(parts) == 3:
+        pin["n_rows"] = int(parts[0])
+    return pin
+
+
+def rows_at(log: Path, pin: dict) -> list[dict]:
+    """The log's rows exactly as they were at `pin` (a `head()` dict, or `parse_pin()` output).
+
+    Reads only the first n_bytes and refuses if they no longer hash to the pinned sha256 (the pinned part was
+    edited) or, when the pin carries n_rows, if the row count differs. Rows appended after the pin are ignored,
+    so a trial count quoted together with its pin reproduces exactly however long the log has grown since."""
+    n = int(pin["n_bytes"])
+    data = Path(log).read_bytes()
+    if len(data) < n:
+        raise TrialLogError(f"{log} is {len(data)} bytes, shorter than the pinned {n}: it was truncated")
+    prefix = data[:n]
+    if hashlib.sha256(prefix).hexdigest() != pin["sha256"]:
+        raise TrialLogError(f"{log}: the first {n} bytes no longer match the pinned sha256 (the pinned rows were edited)")
+    rd = csv.DictReader(io.StringIO(prefix.decode("utf-8"), newline=""))
+    if tuple(rd.fieldnames or ()) != COLUMNS:
+        raise TrialLogError(f"{log}: columns {rd.fieldnames} != {list(COLUMNS)}")
+    rows = [dict(r) for r in rd]
+    if "n_rows" in pin and len(rows) != int(pin["n_rows"]):
+        raise TrialLogError(f"{log}: {len(rows)} rows at the pin, the pin says {pin['n_rows']}")
+    return rows
+
+
+def count_at(log: Path, pin: dict) -> dict:
+    """`count()` over the rows as they were at `pin`, with the pin echoed for the report."""
+    return {**count(rows_at(log, pin)), "pin": {k: pin[k] for k in ("n_rows", "n_bytes", "sha256") if k in pin}}
+
+
 class Lock:
     """Exclusive writer lock: a file created with O_CREAT | O_EXCL, removed on exit. A second holder waits up
     to wait_s seconds and then raises TrialLogError. A lock left behind by a crashed writer is removed by hand
@@ -283,7 +326,8 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init")
     sub.add_parser("check")
-    sub.add_parser("count")
+    sub.add_parser("count").add_argument(
+        "--at", help="count the log as it was at a pin, N_BYTES:SHA256 (or N_ROWS:N_BYTES:SHA256) from head()")
     sub.add_parser("add").add_argument("rows_csv")
     a = ap.parse_args(argv)
     d = Path(a.dir)
@@ -297,7 +341,10 @@ def main(argv: list[str] | None = None) -> int:
         print("OK" if not errs else "\n".join(errs))
         return 0 if not errs else 1
     if a.cmd == "count":
-        print(count(read_rows(log)), "head:", head(chain))
+        if a.at:
+            print(count_at(log, parse_pin(a.at)))
+        else:
+            print(count(read_rows(log)), "head:", head(chain))
         return 0
     n = append(read_rows(Path(a.rows_csv)), by=f"add {Path(a.rows_csv).name}", log=log, chain_path=chain, lock=lock)
     print(f"appended; the log now has {n} rows")

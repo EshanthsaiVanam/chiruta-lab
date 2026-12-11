@@ -109,3 +109,56 @@ def test_a_second_lock_holder_is_refused(tmp_path):
             _append(tmp_path, [_row("t1")], wait_s=0.2)
     assert not lock.exists()                                     # released by its holder only
     assert _append(tmp_path, [_row("t1")]) == 1
+
+
+# -- v0.1.2: counts quoted with a pin reproduce after later appends -------------
+
+def test_a_pinned_count_does_not_move_when_rows_are_appended(tmp_path):
+    """Planted: two counted rows are appended after a result quoted N = 3."""
+    log, chain, lock = _paths(tmp_path)
+    TL.init(log, chain, lock)
+    _append(tmp_path, [_row("t1"), _row("t2"), _row("t3")])
+    pin = TL.head(chain)
+    _append(tmp_path, [_row("t4"), _row("t5")])
+    assert TL.count(TL.read_rows(log))["n_raw"] == 5           # the live tail moved
+    at = TL.count_at(log, pin)
+    assert at["n_raw"] == 3                                      # the pinned count did not
+    assert at["pin"] == pin
+    # the CLI form of the same pin
+    assert TL.count_at(log, TL.parse_pin(f"{pin['n_bytes']}:{pin['sha256']}"))["n_raw"] == 3
+    assert TL.count_at(log, TL.parse_pin(f"{pin['n_rows']}:{pin['n_bytes']}:{pin['sha256']}"))["n_raw"] == 3
+
+
+def test_a_pin_refuses_an_edited_or_truncated_prefix(tmp_path):
+    log, chain, lock = _paths(tmp_path)
+    _append(tmp_path, [_row("t1"), _row("t2")])
+    pin = TL.head(chain)
+    _append(tmp_path, [_row("t3")])
+    data = log.read_bytes()
+    log.write_bytes(data.replace(b"1.5", b"2.5", 1))             # one digit inside the pinned rows
+    with pytest.raises(TL.TrialLogError, match="no longer match"):
+        TL.rows_at(log, pin)
+    log.write_bytes(data[: int(pin["n_bytes"]) - 5])
+    with pytest.raises(TL.TrialLogError, match="truncated"):
+        TL.rows_at(log, pin)
+
+
+def test_a_pin_with_the_wrong_row_count_or_bad_text_is_refused(tmp_path):
+    log, chain, lock = _paths(tmp_path)
+    _append(tmp_path, [_row("t1")])
+    pin = dict(TL.head(chain), n_rows="7")
+    with pytest.raises(TL.TrialLogError, match="the pin says 7"):
+        TL.rows_at(log, pin)
+    for bad in ("123", "x:abc", "12:" + "A" * 64, "1:2:3:" + "a" * 64):
+        with pytest.raises(TL.TrialLogError, match="expected N_BYTES:SHA256"):
+            TL.parse_pin(bad)
+
+
+def test_cli_count_at_reads_the_pinned_prefix(tmp_path, capsys):
+    log, chain, lock = _paths(tmp_path)
+    TL.init(log, chain, lock)
+    _append(tmp_path, [_row("t1"), _row("t2")])
+    pin = TL.head(chain)
+    _append(tmp_path, [_row("t3")])
+    assert TL.main(["--dir", str(log.parent), "count", "--at", f"{pin['n_bytes']}:{pin['sha256']}"]) == 0
+    assert "'n_raw': 2" in capsys.readouterr().out

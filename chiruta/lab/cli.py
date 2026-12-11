@@ -269,7 +269,7 @@ def cmd_run(args) -> int:
     record = {"run": run_dir.name, "label": args.label or label,
               "variant": vdir.name, "capabilities": args.caps,
               "started": _now(), "results": []}
-    before = _snapshot()
+    before, log_head = _snapshot(), _trial_log_head(project)
     reads.activate(project, PROJECTS, REPO_ROOT, exc_type=FenceError)
     try:
         provider, cache = _provider(args)
@@ -297,6 +297,7 @@ def cmd_run(args) -> int:
         raise
     finally:
         record.update(_read_report())
+        _pin_trial_log(record, project, log_head)
         record["finished"] = _now()
         _index.write_run(run_dir, record)
         _index.refresh(project)
@@ -312,6 +313,23 @@ def _read_report() -> dict:
     if rep["refused"]:
         out["refused_reads"] = rep["refused"]
     return out
+
+
+def _trial_log_head(project: Path) -> dict:
+    """The head of the idea's own trial log (<idea>/trial_log/), if it has one: the
+    pin any trial count from this run must be quoted with (stats/trial_log.py)."""
+    from chiruta.stats import trial_log
+    _log, chain, _lock = trial_log.default_paths(project)
+    return trial_log.head(chain) if chain.exists() else {}
+
+
+def _pin_trial_log(record: dict, project: Path, start: dict) -> None:
+    """Record the trial-log head at the start of a run, and again if the run appended."""
+    if start:
+        record["trial_log_head"] = start
+    end = _trial_log_head(project)
+    if end and end != start:
+        record["trial_log_head_end"] = end
 
 
 def _print_result(cap_name: str, ctx, result: dict) -> None:
@@ -488,6 +506,7 @@ def cmd_script(args) -> int:
     old_out, old_argv = sys.stdout, sys.argv
     sys.stdout, sys.argv = _Tee(old_out, log), [str(script)]
     sys.path.insert(0, str(script.parent))
+    log_head = _trial_log_head(project)
     reads.activate(project, PROJECTS, REPO_ROOT, exc_type=FenceError)
     try:
         runpy.run_path(str(script), run_name="__main__")
@@ -505,6 +524,7 @@ def cmd_script(args) -> int:
         raise
     finally:
         record.update(_read_report())
+        _pin_trial_log(record, project, log_head)
         if CURRENT.get("sealed"):
             record["holdout_sealed"] = CURRENT["sealed"]
         sys.stdout, sys.argv = old_out, old_argv

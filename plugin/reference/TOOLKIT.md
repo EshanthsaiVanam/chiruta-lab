@@ -115,3 +115,7 @@ Outputs: `projects/<idea>/runs/NN_<label>/` holds `run.md` (plain summary),
   on or after `dates.is_end` and records how many (`holdout_sealed`). This sees
   the Python process only, not subprocesses or C extensions that skip Python's
   audit events.
+- **Trial counts are pinned:** when the idea keeps a trial log
+  (`<idea>/trial_log/`), run.json records its head (`trial_log_head`, plus
+  `trial_log_head_end` if the run appended). Quote a trial count with that pin;
+  `chiruta.stats.trial_log.count_at` reproduces it.

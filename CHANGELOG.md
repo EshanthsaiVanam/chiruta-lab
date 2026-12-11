@@ -23,6 +23,10 @@
   side has no declared rate, instead of charging zero. Intraday trades are
   unaffected. **Migration:** set both rates from your broker's swap schedule,
   or pass `swap_long_bp=0.0, swap_short_bp=0.0` to keep the old behaviour.
+- **Trial counts can be pinned.** `trial_log.rows_at`, `count_at` and
+  `parse_pin`, and `count --at N_BYTES:SHA256` on the CLI, read the log as it
+  was at a `head()` pin and refuse a pinned prefix that was edited. `lab run`
+  and `lab script` record the idea's trial-log head in run.json.
 
 ## v0.1.1 — PyPI package
 
