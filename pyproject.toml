@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chiruta-lab"
-version = "0.1.1"
+version = "0.1.2"
 description = "An honest quant research workflow for Claude Code: pre-registration, a hash-pinned backtest engine, a bias battery, planted-fault guards, luck and decay checks. Not a strategy."
 readme = "README.md"
 license = "MIT"

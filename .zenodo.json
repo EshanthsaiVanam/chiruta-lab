@@ -2,7 +2,7 @@
   "title": "Chiruta: an honest quant research workflow for Claude Code",
   "description": "A Claude Code research workflow plus verification infrastructure for systematic trading ideas: pre-registration, a hash-pinned backtest engine, a bias battery, planted-fault guards, luck corrections (deflated Sharpe, effective number of trials) and decay monitors. Not a strategy; no performance claims.",
   "upload_type": "software",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "MIT",
   "creators": [
     {

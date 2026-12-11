@@ -10,7 +10,7 @@
       "name": "chiruta",
       "source": "./plugin",
       "description": "Research-assistant command (/chiruta:ChirutaVS) and research rules for the chiruta-lab toolkit: interview first, plan card before every run, every number with its sample size.",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "category": "productivity",
       "tags": ["quant", "backtesting", "research"]
     }

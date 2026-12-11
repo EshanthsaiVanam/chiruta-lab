@@ -11,8 +11,8 @@ abstract: >-
 authors:
   - family-names: Vanam
     given-names: Eshanthsai
-version: 0.1.1
-date-released: "2026-12-01"
+version: 0.1.2
+date-released: "2026-12-11"
 license: MIT
 repository-code: "https://github.com/EshanthsaiVanam/chiruta-lab"
 url: "https://github.com/EshanthsaiVanam/chiruta-lab"

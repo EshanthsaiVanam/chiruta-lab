@@ -530,7 +530,7 @@ repository" button reads [CITATION.cff](CITATION.cff); in BibTeX:
   author  = {Vanam, Eshanthsai},
   title   = {Chiruta: an honest quant research workflow for Claude Code},
   year    = {2026},
-  version = {0.1.1},
+  version = {0.1.2},
   url     = {https://github.com/EshanthsaiVanam/chiruta-lab},
   license = {MIT}
 }
