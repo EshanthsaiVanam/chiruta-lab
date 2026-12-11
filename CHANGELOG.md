@@ -12,6 +12,11 @@
   Holdout and OOS figures can change by one day of P&L. `results.csv` keeps the
   seed row, dated the warm-up day, so returns taken from its AUM column cover
   every window day.
+- **`lab run` and `lab script` audit reads and keep the holdout sealed.** Data
+  files a run opens are listed in run.json (`reads`) and run.md; opening another
+  idea's files or this idea's `holdout/` folder is refused. `lab.script_context()`
+  drops rows on or after `dates.is_end` and records the count
+  (`holdout_sealed`). New module `chiruta.guards.reads`; Python-process only.
 
 ## v0.1.1 — PyPI package
 

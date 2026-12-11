@@ -34,6 +34,15 @@ def write_run(run_dir: Path, record: dict) -> None:
              "- **RESEARCH-GRADE** -- produced in the research workflow, never verified.", ""]
     if record.get("error"):
         lines += [f"> **FAILED:** {record['error']}", ""]
+    if record.get("refused_reads"):
+        lines += ["> **Refused reads:** " + ", ".join(f"`{p}`" for p in record["refused_reads"]), ""]
+    if "reads" in record:
+        shown = ", ".join(f"`{p}`" for p in record["reads"][:20])
+        more = f" (+{len(record['reads']) - 20} more in run.json)" if len(record["reads"]) > 20 else ""
+        lines += [f"- **Data files read:** {len(record['reads'])}" + (f": {shown}{more}" if shown else ""), ""]
+    for variant, seal in (record.get("holdout_sealed") or {}).items():
+        lines += [f"- **Holdout sealed** (`{variant}`): rows on/after {seal['is_end']} dropped: "
+                  f"{seal['rows_dropped']}", ""]
     for r in record["results"]:
         lines += [f"## {r['capability']} — {r['status']}", ""]
         if r["headline"]:

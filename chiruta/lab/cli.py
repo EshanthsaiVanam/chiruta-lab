@@ -53,6 +53,7 @@ from pathlib import Path
 
 import yaml
 
+from chiruta.guards import reads
 from chiruta.lab import _index
 
 PACKAGE_DIR = Path(__file__).resolve().parents[1]          # .../chiruta
@@ -269,6 +270,7 @@ def cmd_run(args) -> int:
               "variant": vdir.name, "capabilities": args.caps,
               "started": _now(), "results": []}
     before = _snapshot()
+    reads.activate(project, PROJECTS, REPO_ROOT, exc_type=FenceError)
     try:
         provider, cache = _provider(args)
         for cap_name in args.caps:
@@ -294,12 +296,22 @@ def cmd_run(args) -> int:
         record["error"] = f"{type(exc).__name__}: {exc}"
         raise
     finally:
+        record.update(_read_report())
         record["finished"] = _now()
         _index.write_run(run_dir, record)
         _index.refresh(project)
         _assert_unchanged(before)
     print(f"\nsaved: {run_dir.relative_to(REPO_ROOT)}  (run.md has the summary)")
     return 0
+
+
+def _read_report() -> dict:
+    """Stop the read audit; the files the run read (and any refused) for run.json."""
+    rep = reads.deactivate()
+    out = {"reads": rep["reads"]}
+    if rep["refused"]:
+        out["refused_reads"] = rep["refused"]
+    return out
 
 
 def _print_result(cap_name: str, ctx, result: dict) -> None:
@@ -408,11 +420,23 @@ def script_context(variant: str):
     the same read-only cache and provider flags the script was launched with.
     Writes nothing (make_context only reads)."""
     from chiruta.analyses import make_context
+    import dataclasses
+
+    import pandas as pd
     vdir = _variant_dir(CURRENT["project"], variant)
-    _check_signal_ref(vdir)
+    raw = _check_signal_ref(vdir)
     provider, cache = _provider(CURRENT["args"])
-    return make_context(vdir, provider, cache=cache,
-                        results_root=CURRENT["out"] / "_ctx", root=REPO_ROOT)
+    ctx = make_context(vdir, provider, cache=cache,
+                       results_root=CURRENT["out"] / "_ctx", root=REPO_ROOT)
+    # The holdout stays sealed in scripts: rows on or after dates.is_end are
+    # dropped here and counted in run.json. Only `lab holdout` reads them.
+    is_end = (raw["spec"].get("dates") or {}).get("is_end")
+    if is_end is None:
+        return ctx
+    keep = pd.to_datetime(ctx.frame["day"]) < pd.Timestamp(is_end)
+    CURRENT.setdefault("sealed", {})[vdir.name] = {"is_end": str(is_end),
+                                                    "rows_dropped": int((~keep).sum())}
+    return dataclasses.replace(ctx, frame=ctx.frame[keep])
 
 
 def script_headline(**values) -> None:
@@ -464,6 +488,7 @@ def cmd_script(args) -> int:
     old_out, old_argv = sys.stdout, sys.argv
     sys.stdout, sys.argv = _Tee(old_out, log), [str(script)]
     sys.path.insert(0, str(script.parent))
+    reads.activate(project, PROJECTS, REPO_ROOT, exc_type=FenceError)
     try:
         runpy.run_path(str(script), run_name="__main__")
         status = "pass"
@@ -479,6 +504,9 @@ def cmd_script(args) -> int:
         record["error"] = f"{type(exc).__name__}: {exc}"
         raise
     finally:
+        record.update(_read_report())
+        if CURRENT.get("sealed"):
+            record["holdout_sealed"] = CURRENT["sealed"]
         sys.stdout, sys.argv = old_out, old_argv
         sys.path.remove(str(script.parent))
         log.close()

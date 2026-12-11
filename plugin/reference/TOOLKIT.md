@@ -109,3 +109,9 @@ Outputs: `projects/<idea>/runs/NN_<label>/` holds `run.md` (plain summary),
   day of the frame it is given, so `lab holdout` hands it one warm-up day (the
   last study-period day, which carries no trade). `summary.json` records it as
   `holdout_warm_up_day`.
+- **Reads are audited** in `lab run` and `lab script`: data files the run opens
+  are listed in run.json (`reads`) and run.md. Opening another idea's files, or
+  this idea's `holdout/` folder, is refused. `lab.script_context()` drops rows
+  on or after `dates.is_end` and records how many (`holdout_sealed`). This sees
+  the Python process only, not subprocesses or C extensions that skip Python's
+  audit events.
