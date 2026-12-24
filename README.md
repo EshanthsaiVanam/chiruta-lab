@@ -472,7 +472,7 @@ chiruta-lab/
 │   ├── templates/     files copied into every new idea
 │   ├── contracts/     JSON schemas
 │   └── params/        parameter and reference documents
-├── docs/              PROTOCOL, BIAS_CHECKLIST, STANDING_RULES, TOOLKIT, METHODOLOGY, CHECK_IDS, prompts/, launch/
+├── docs/              PROTOCOL, BIAS_CHECKLIST, STANDING_RULES, TOOLKIT, METHODOLOGY, CHECK_IDS, prompts/
 ├── examples/          clone entry points: orb_demo/run_demo.py, make_example_csv.py
 ├── plugin/            Claude Code plugin (/chiruta:ChirutaVS); .claude-plugin/marketplace.json at the root
 ├── tests/             1,100+ tests on synthetic data
