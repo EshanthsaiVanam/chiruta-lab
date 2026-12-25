@@ -1,7 +1,7 @@
 # Good-first-issue drafts
 
-Five starter issues to open after launch. Each has a title, a body and
-labels; `gh issue create` commands are in MORNING.md (local).
+Five starter issues for new contributors. Each has a title, a body and
+labels.
 
 ---
 

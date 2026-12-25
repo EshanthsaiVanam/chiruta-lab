@@ -2,7 +2,7 @@ name: publish
 
 # Builds the sdist + wheel and publishes them to PyPI when a GitHub release is
 # published. Uses PyPI trusted publishing (OpenID Connect): no API token is
-# stored anywhere. One-time setup on pypi.org (see MORNING.md / RELEASE_STEPS.md):
+# stored anywhere. One-time setup on pypi.org:
 #   PyPI project name: chiruta-lab
 #   Owner: EshanthsaiVanam   Repository: chiruta-lab
 #   Workflow name: publish.yml   Environment name: pypi
